@@ -1,11 +1,11 @@
-const CACHE_NAME = "streamx-shell-v23";
+const CACHE_NAME = "streamx-shell-v24";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
   "./icon-512.png",
   "./supabase-config.js",
-  "./streamx.css?v=2.5",
+  "./streamx.css?v=2.6",
   "./app.js?v=3.1",
 ];
 

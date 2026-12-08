@@ -1459,12 +1459,17 @@ main {
 
 @media (max-width: 600px) {
   .site-header {
-    gap: 8px;
-    min-height: 68px;
-    padding: 10px 12px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 8px;
+    min-height: 0;
+    padding: 8px 12px;
   }
 
   .brand {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
     gap: 7px;
   }
 
@@ -1480,6 +1485,9 @@ main {
   }
 
   .header-account {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
     gap: 6px;
   }
 
@@ -1639,19 +1647,50 @@ main {
   }
 
   .primary-nav {
-    gap: 0;
-    margin-right: auto;
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-content: flex-start;
+    gap: 4px;
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .primary-nav::-webkit-scrollbar {
+    display: none;
   }
 
   .nav-link {
-    padding: 7px 8px;
-    font-size: 0.74rem;
+    flex: 0 0 auto;
+    min-height: 40px;
+    padding: 8px 12px;
+    font-size: 0.8rem;
+    white-space: nowrap;
   }
 }
 
 @media (max-width: 360px) {
-  .primary-nav {
-    display: none;
+  .site-header {
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+
+  .brand img {
+    width: 28px;
+    height: 28px;
+  }
+
+  .brand-name {
+    font-size: 0.82rem;
+    letter-spacing: 0.08em;
+  }
+
+  .account-panel summary {
+    max-width: 84px;
   }
 }
 
