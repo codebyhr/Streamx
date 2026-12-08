@@ -1,14 +1,14 @@
 {
   "id": "./index.html",
-  "name": "Viddo",
-  "short_name": "Viddo",
-  "description": "Bekijk video's en Shorts in mijn video website.",
+  "name": "Streamx",
+  "short_name": "Streamx",
+  "description": "Streamx: jouw plek voor films en video's.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#10131b",
-  "theme_color": "#10131b",
+  "background_color": "#100817",
+  "theme_color": "#100817",
   "icons": [
     {
       "src": "./icon-512.png",
@@ -21,12 +21,6 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
-    },
-    {
-      "src": "./app-icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "maskable"
     }
   ]
 }

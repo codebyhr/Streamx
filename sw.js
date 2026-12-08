@@ -1,14 +1,12 @@
-const CACHE_NAME = "mijn-videos-shell-v2";
+const CACHE_NAME = "streamx-shell-v15";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
-  "./app-icon.svg",
-  "./app-icon-192.png",
-  "./app-icon-512.png",
+  "./icon-512.png",
   "./supabase-config.js",
-  "./upload.css",
-  "./upload.js",
+  "./streamx.css?v=2.2",
+  "./app.js?v=2.3",
 ];
 
 self.addEventListener("install", (event) => {
@@ -29,7 +27,8 @@ self.addEventListener("activate", (event) => {
           cacheNames
             .filter(
               (cacheName) =>
-                cacheName.startsWith("mijn-videos-shell-") &&
+                (cacheName.startsWith("streamx-shell-") ||
+                  cacheName.startsWith("mijn-videos-shell-")) &&
                 cacheName !== CACHE_NAME,
             )
             .map((cacheName) => caches.delete(cacheName)),
