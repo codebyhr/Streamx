@@ -1,9 +1,30 @@
 const videosList = document.querySelector("#videos-list");
+const homePage = document.querySelector("#home");
 const videosPage = document.querySelector("#videos-page");
+const videoDetailPage = document.querySelector("#video-detail-page");
+const videoDetailPoster = document.querySelector("#video-detail-poster");
+const videoDetailTitle = document.querySelector("#video-detail-title");
+const videoDetailAuthor = document.querySelector("#video-detail-author");
+const videoDetailAgeRating = document.querySelector(
+  "#video-detail-age-rating",
+);
+const videoDetailDescription = document.querySelector(
+  "#video-detail-description",
+);
+const videoDetailWatchButton = document.querySelector("#video-detail-watch");
+const videoDetailWatchlistButton = document.querySelector(
+  "#video-detail-watchlist",
+);
+const videoDetailPlayer = document.querySelector("#video-detail-player");
+const videoRelatedList = document.querySelector("#video-related-list");
 const watchGate = document.querySelector("#watch-gate");
 const heroActionButton = document.querySelector("#hero-action-button");
 const gateLoginButton = document.querySelector("#gate-login-button");
 const catalogNavLink = document.querySelector("#catalog-nav-link");
+const watchlistNavLink = document.querySelector("#watchlist-nav-link");
+const watchlistPage = document.querySelector("#watchlist-page");
+const watchlistList = document.querySelector("#watchlist-list");
+const watchlistEmpty = document.querySelector("#watchlist-empty");
 const searchInput = document.querySelector("#video-search-input");
 const clearSearchButton = document.querySelector("#clear-video-search");
 const videosSearchEmpty = document.querySelector("#videos-search-empty");
@@ -13,6 +34,8 @@ const addVideoButton = document.querySelector("#add-video-button");
 const addVideoDialog = document.querySelector("#add-video-dialog");
 const addVideoForm = document.querySelector("#add-video-form");
 const newVideoTitle = document.querySelector("#new-video-title");
+const newVideoDescription = document.querySelector("#new-video-description");
+const newVideoAgeRating = document.querySelector("#new-video-age-rating");
 const newVideoFile = document.querySelector("#new-video-file");
 const newVideoPoster = document.querySelector("#new-video-poster");
 const posterPreview = document.querySelector("#poster-preview");
@@ -45,6 +68,7 @@ const installAppButton = document.querySelector("#install-app-button");
 const videoUploadAllowedEmail = "hendrikbrouns2@hotmail.com";
 const maxVideoSize = 1024 * 1024 * 1024;
 const maxPosterSize = 5 * 1024 * 1024;
+const allowedAgeRatings = ["AL", "6", "9", "12", "16", "18"];
 const posterMimeTypes = {
   "image/jpeg": "jpg",
   "image/png": "png",
@@ -57,8 +81,12 @@ const supabaseClient =
     ? window.supabase.createClient(configuredUrl, configuredKey)
     : null;
 let currentUser = null;
+let currentDetailVideo = null;
+let saveActivePlaybackPosition = () => {};
 const videoCards = [];
 const renderedUploadedVideoIds = new Set();
+const watchlistVideoIds = new Set();
+const playbackSyncQueues = new Map();
 let installPromptEvent = null;
 
 function normalizeSearchText(value) {
@@ -69,13 +97,282 @@ function normalizeSearchText(value) {
     .trim();
 }
 
+function formatPlaybackTime(seconds) {
+  if (!Number.isFinite(seconds)) return "0:00";
+  const totalSeconds = Math.max(0, Math.floor(seconds));
+  const minutes = Math.floor(totalSeconds / 60);
+  const remainingSeconds = String(totalSeconds % 60).padStart(2, "0");
+  if (minutes < 60) return `${minutes}:${remainingSeconds}`;
+  const hours = Math.floor(minutes / 60);
+  return `${hours}:${String(minutes % 60).padStart(2, "0")}:${remainingSeconds}`;
+}
+
+function formatAgeRating(ageRating) {
+  return ageRating === "AL" ? "AL" : `${ageRating}+`;
+}
+
+function getPlaybackProgressKey(videoId) {
+  if (!currentUser?.id || !videoId) return null;
+  return `streamx-playback-v1:${currentUser.id}:${videoId}`;
+}
+
+function readPlaybackProgress(videoId) {
+  const key = getPlaybackProgressKey(videoId);
+  if (!key) return null;
+  try {
+    const saved = JSON.parse(localStorage.getItem(key) || "null");
+    if (
+      !saved ||
+      !Number.isFinite(saved.currentTime) ||
+      !Number.isFinite(saved.duration) ||
+      saved.currentTime <= 0 ||
+      saved.duration <= 0
+    ) {
+      return null;
+    }
+    return {
+      currentTime: saved.currentTime,
+      duration: saved.duration,
+      updatedAt: Number.isFinite(saved.updatedAt) ? saved.updatedAt : 0,
+    };
+  } catch (error) {
+    console.warn("Kijkvoortgang lezen is mislukt.", error);
+    return null;
+  }
+}
+
+function hasResumablePlaybackProgress(progress) {
+  return Boolean(
+    progress &&
+      Number.isFinite(progress.currentTime) &&
+      Number.isFinite(progress.duration) &&
+      progress.currentTime > 0 &&
+      progress.duration > progress.currentTime + 5,
+  );
+}
+
+function storePlaybackProgress(videoId, progress) {
+  const key = getPlaybackProgressKey(videoId);
+  if (!key) return;
+  try {
+    localStorage.setItem(key, JSON.stringify(progress));
+  } catch (error) {
+    console.warn("Kijkvoortgang opslaan is mislukt.", error);
+  }
+}
+
+function queuePlaybackSync(videoId, message, operation, onSuccess = () => {}) {
+  if (!supabaseClient || !currentUser) return;
+  const userId = currentUser.id;
+  const queueKey = `${userId}:${videoId}`;
+  const previous = playbackSyncQueues.get(queueKey) || Promise.resolve();
+  let queued;
+  queued = previous
+    .catch(() => {})
+    .then(async () => {
+      if (currentUser?.id !== userId) return;
+      const { data, error } = await operation(userId);
+      if (error) throw new Error(error.message);
+      onSuccess(data);
+    })
+    .catch((error) => {
+      if (currentUser?.id === userId) {
+        setAccountStatus(
+          `${message} mislukt: ${error.message || "onbekende fout."}`,
+          true,
+        );
+      }
+    })
+    .finally(() => {
+      if (playbackSyncQueues.get(queueKey) === queued) {
+        playbackSyncQueues.delete(queueKey);
+      }
+    });
+  playbackSyncQueues.set(queueKey, queued);
+}
+
+function syncPlaybackProgress(videoId, progress) {
+  const progressToSync = { ...progress };
+  queuePlaybackSync(
+    videoId,
+    "Kijkvoortgang synchroniseren",
+    (userId) =>
+      supabaseClient
+        .from("video_watch_progress")
+        .upsert(
+          {
+            user_id: userId,
+            video_id: videoId,
+            position_seconds: progressToSync.currentTime,
+            duration_seconds: progressToSync.duration,
+          },
+          { onConflict: "user_id,video_id" },
+        )
+        .select("updated_at")
+        .single(),
+    (data) => {
+      const serverUpdatedAt = Date.parse(data?.updated_at);
+      const current = readPlaybackProgress(videoId);
+      if (
+        Number.isFinite(serverUpdatedAt) &&
+        current?.updatedAt <= progressToSync.updatedAt
+      ) {
+        storePlaybackProgress(videoId, {
+          ...progressToSync,
+          updatedAt: serverUpdatedAt,
+        });
+      }
+    },
+  );
+}
+
+function deleteRemotePlaybackProgress(videoId) {
+  queuePlaybackSync(
+    videoId,
+    "Kijkvoortgang verwijderen",
+    (userId) =>
+      supabaseClient
+        .from("video_watch_progress")
+        .delete()
+        .eq("user_id", userId)
+        .eq("video_id", videoId),
+  );
+}
+
+function removePlaybackProgress(videoId) {
+  const key = getPlaybackProgressKey(videoId);
+  if (!key) return;
+  let hadSavedProgress = false;
+  try {
+    hadSavedProgress = localStorage.getItem(key) !== null;
+    localStorage.removeItem(key);
+  } catch (error) {
+    console.warn("Kijkvoortgang wissen is mislukt.", error);
+  }
+  if (hadSavedProgress) deleteRemotePlaybackProgress(videoId);
+}
+
+function updateDetailWatchButton(currentTime, duration) {
+  if (!currentDetailVideo) return;
+  if (
+    Number.isFinite(currentTime) &&
+    Number.isFinite(duration) &&
+    currentTime > 5 &&
+    currentTime < duration - 5
+  ) {
+    videoDetailWatchButton.textContent =
+      `Kijk verder vanaf ${formatPlaybackTime(currentTime)}`;
+    return;
+  }
+  videoDetailWatchButton.textContent = "Afspelen";
+}
+
+function updateVideoCardResume(videoId, currentTime, duration) {
+  const card = videoCards.find(({ video }) => video.id === videoId)?.card;
+  const label = card?.querySelector(".video-card-resume");
+  if (!label) return;
+  if (
+    Number.isFinite(currentTime) &&
+    Number.isFinite(duration) &&
+    currentTime > 5 &&
+    currentTime < duration - 5
+  ) {
+    label.textContent =
+      `Verder kijken vanaf ${formatPlaybackTime(currentTime)}`;
+    label.hidden = false;
+  } else {
+    label.hidden = true;
+  }
+}
+
+function refreshDetailWatchButton() {
+  const saved = currentDetailVideo
+    ? readPlaybackProgress(currentDetailVideo.id)
+    : null;
+  if (saved && saved.currentTime < saved.duration - 5) {
+    updateDetailWatchButton(saved.currentTime, saved.duration);
+  } else {
+    updateDetailWatchButton(0, 0);
+  }
+}
+
+function updateDetailWatchlistButton() {
+  if (!currentDetailVideo) return;
+  const isSaved = watchlistVideoIds.has(currentDetailVideo.id);
+  videoDetailWatchlistButton.textContent = isSaved
+    ? "✓ In mijn lijst"
+    : "＋ Mijn lijst";
+  videoDetailWatchlistButton.setAttribute("aria-pressed", String(isSaved));
+}
+
+function updateWatchlistButtons(videoId) {
+  const isSaved = watchlistVideoIds.has(videoId);
+  for (const button of document.querySelectorAll(".video-watchlist-toggle")) {
+    if (button.dataset.videoId !== videoId) continue;
+    button.textContent = isSaved ? "✓ In mijn lijst" : "＋ Mijn lijst";
+    button.setAttribute("aria-pressed", String(isSaved));
+  }
+  if (currentDetailVideo?.id === videoId) updateDetailWatchlistButton();
+}
+
+function renderWatchlist() {
+  const savedVideos = videoCards.filter(({ video }) =>
+    watchlistVideoIds.has(video.id)
+  );
+  watchlistList.replaceChildren();
+  for (const { video } of savedVideos) {
+    watchlistList.append(createVideoCard(video));
+  }
+  watchlistEmpty.hidden = savedVideos.length > 0;
+}
+
+async function toggleVideoWatchlist(videoId, button) {
+  if (!supabaseClient || !currentUser) return;
+  const userId = currentUser.id;
+  const shouldSave = !watchlistVideoIds.has(videoId);
+  button.disabled = true;
+  try {
+    const result = shouldSave
+      ? await supabaseClient
+        .from("video_watchlist")
+        .upsert(
+          { user_id: userId, video_id: videoId },
+          { onConflict: "user_id,video_id" },
+        )
+      : await supabaseClient
+        .from("video_watchlist")
+        .delete()
+        .eq("user_id", userId)
+        .eq("video_id", videoId);
+    if (result.error) throw new Error(result.error.message);
+    if (currentUser?.id !== userId) return;
+    if (shouldSave) {
+      watchlistVideoIds.add(videoId);
+    } else {
+      watchlistVideoIds.delete(videoId);
+    }
+    updateWatchlistButtons(videoId);
+    renderWatchlist();
+    setAccountStatus(
+      shouldSave ? "Video toegevoegd aan je lijst." : "Video verwijderd uit je lijst.",
+    );
+  } catch (error) {
+    setAccountStatus(
+      `Mijn lijst bijwerken mislukt: ${error.message || "onbekende fout."}`,
+      true,
+    );
+  } finally {
+    button.disabled = false;
+  }
+}
+
 function filterVideos() {
   const query = normalizeSearchText(searchInput.value);
   clearSearchButton.hidden = !query;
 
   const visibleVideoCount = videoCards.reduce((count, item) => {
     const matches = normalizeSearchText(
-      `${item.video.title} ${item.video.year || ""}`,
+      `${item.video.title} ${item.video.description || ""} ${item.video.year || ""}`,
     ).includes(query);
     item.card.hidden = !matches;
     return count + Number(matches);
@@ -115,7 +412,7 @@ function createVideoPlayer(video, sourceUrl) {
   const media = document.createElement("video");
   media.className = "video-frame";
   media.playsInline = true;
-  media.preload = "metadata";
+  media.preload = "none";
   media.src = sourceUrl;
   if (typeof video.poster_url === "string" && video.poster_url) {
     media.poster = video.poster_url;
@@ -132,7 +429,8 @@ function createVideoPlayer(video, sourceUrl) {
   playButton.setAttribute("aria-label", "Afspelen");
 
   const rewindButton = document.createElement("button");
-  rewindButton.className = "video-control-button video-skip-button";
+  rewindButton.className =
+    "video-control-button video-skip-button video-rewind-button";
   rewindButton.type = "button";
   rewindButton.textContent = "−10s";
   rewindButton.setAttribute("aria-label", "10 seconden terug");
@@ -147,7 +445,8 @@ function createVideoPlayer(video, sourceUrl) {
   progress.setAttribute("aria-label", "Voortgang video");
 
   const forwardButton = document.createElement("button");
-  forwardButton.className = "video-control-button video-skip-button";
+  forwardButton.className =
+    "video-control-button video-skip-button video-forward-button";
   forwardButton.type = "button";
   forwardButton.textContent = "+10s";
   forwardButton.setAttribute("aria-label", "10 seconden verder");
@@ -172,16 +471,9 @@ function createVideoPlayer(video, sourceUrl) {
   let videoFullscreen = false;
   let controlsHideTimer = 0;
   let lastPointerType = "";
-
-  function formatTime(seconds) {
-    if (!Number.isFinite(seconds)) return "0:00";
-    const totalSeconds = Math.max(0, Math.floor(seconds));
-    const minutes = Math.floor(totalSeconds / 60);
-    const remainingSeconds = String(totalSeconds % 60).padStart(2, "0");
-    if (minutes < 60) return `${minutes}:${remainingSeconds}`;
-    const hours = Math.floor(minutes / 60);
-    return `${hours}:${String(minutes % 60).padStart(2, "0")}:${remainingSeconds}`;
-  }
+  let progressAnimationFrame = 0;
+  let lastProgressSaveAt = 0;
+  let lastRemoteProgressSaveAt = 0;
 
   function updateControls() {
     const hasDuration =
@@ -195,11 +487,57 @@ function createVideoPlayer(video, sourceUrl) {
     forwardButton.disabled = !hasDuration;
     progress.disabled = !hasDuration;
     if (hasDuration) {
-      progress.value = String(
-        Math.round((media.currentTime / media.duration) * 1000),
+      const progressValue = Math.round(
+        (media.currentTime / media.duration) * 1000,
       );
+      progress.value = String(progressValue);
+      progress.style.setProperty("--progress", `${progressValue / 10}%`);
+    } else {
+      progress.style.setProperty("--progress", "0%");
     }
-    timeLabel.textContent = `${formatTime(media.currentTime)} / ${formatTime(media.duration)}`;
+    timeLabel.textContent = `${formatPlaybackTime(media.currentTime)} / ${formatPlaybackTime(media.duration)}`;
+  }
+
+  function savePlaybackProgress(force = false) {
+    const duration = media.duration;
+    const currentTime = media.currentTime;
+    if (!Number.isFinite(duration) || duration <= 0) return;
+
+    updateDetailWatchButton(currentTime, duration);
+    if (media.ended || currentTime <= 0 || duration - currentTime <= 5) {
+      removePlaybackProgress(video.id);
+      updateVideoCardResume(video.id, 0, 0);
+      return;
+    }
+    updateVideoCardResume(video.id, currentTime, duration);
+    const now = Date.now();
+    if (!force && now - lastProgressSaveAt < 5000) return;
+    if (!getPlaybackProgressKey(video.id)) return;
+    lastProgressSaveAt = now;
+    const savedProgress = { currentTime, duration, updatedAt: now };
+    storePlaybackProgress(video.id, savedProgress);
+    if (force || now - lastRemoteProgressSaveAt >= 15000) {
+      lastRemoteProgressSaveAt = now;
+      syncPlaybackProgress(video.id, savedProgress);
+    }
+  }
+
+  function updatePlaybackProgress() {
+    updateControls();
+    if (!media.paused && !media.ended) {
+      progressAnimationFrame = window.requestAnimationFrame(
+        updatePlaybackProgress,
+      );
+    } else {
+      progressAnimationFrame = 0;
+    }
+  }
+
+  function stopPlaybackProgress() {
+    if (progressAnimationFrame) {
+      window.cancelAnimationFrame(progressAnimationFrame);
+      progressAnimationFrame = 0;
+    }
   }
 
   function seekBy(seconds) {
@@ -325,6 +663,10 @@ function createVideoPlayer(video, sourceUrl) {
     if (!Number.isFinite(media.duration) || media.duration <= 0) return;
     media.currentTime =
       (Number(progress.value) / 1000) * media.duration;
+    progress.style.setProperty(
+      "--progress",
+      `${Number(progress.value) / 10}%`,
+    );
   });
   for (const eventName of [
     "durationchange",
@@ -336,6 +678,22 @@ function createVideoPlayer(video, sourceUrl) {
   ]) {
     media.addEventListener(eventName, updateControls);
   }
+  media.addEventListener("play", () => {
+    if (!progressAnimationFrame) {
+      progressAnimationFrame = window.requestAnimationFrame(
+        updatePlaybackProgress,
+      );
+    }
+  });
+  media.addEventListener("pause", stopPlaybackProgress);
+  media.addEventListener("ended", stopPlaybackProgress);
+  media.addEventListener("timeupdate", () => savePlaybackProgress());
+  media.addEventListener("pause", () => savePlaybackProgress(true));
+  media.addEventListener("ended", () => {
+    removePlaybackProgress(video.id);
+    updateDetailWatchButton(0, 0);
+    updateVideoCardResume(video.id, 0, 0);
+  });
   media.addEventListener("error", () => {
     status.textContent = "Deze video kan niet worden geladen.";
     status.hidden = false;
@@ -350,6 +708,7 @@ function createVideoPlayer(video, sourceUrl) {
     fullscreenButton,
   );
   player.append(media, controls, status);
+  saveActivePlaybackPosition = () => savePlaybackProgress(true);
   updateControls();
   return player;
 }
@@ -360,9 +719,23 @@ function setAccountStatus(message, isError = false) {
 }
 
 function renderAccount(user) {
+  const userChanged = currentUser?.id !== user?.id;
+  if (userChanged && currentUser?.id) stopDetailPlayback();
   currentUser = user;
   watchGate.hidden = Boolean(user);
-  videosPage.hidden = !user;
+  watchlistNavLink.hidden = !user;
+  if (userChanged) {
+    videoDetailPage.hidden = true;
+    watchlistPage.hidden = true;
+    homePage.hidden = false;
+    videosPage.hidden = !user;
+    currentDetailVideo = null;
+    watchlistVideoIds.clear();
+    watchlistList.replaceChildren();
+    videosList.replaceChildren();
+    videoCards.length = 0;
+    renderedUploadedVideoIds.clear();
+  }
   addVideoButton.hidden =
     !user ||
     user.email?.trim().toLowerCase() !== videoUploadAllowedEmail;
@@ -385,6 +758,10 @@ function renderAccount(user) {
     setAccountStatus("Je bent ingelogd. Veel kijkplezier!");
   } else {
     if (addVideoDialog.open) addVideoDialog.close();
+    currentDetailVideo = null;
+    videoDetailPlayer.replaceChildren();
+    videoDetailPlayer.hidden = true;
+    videoRelatedList.replaceChildren();
     accountSummary.textContent = "Inloggen";
     accountInfoBar.hidden = true;
     accountFields.hidden = false;
@@ -397,6 +774,8 @@ function renderAccount(user) {
     videosList.replaceChildren();
     videoCards.length = 0;
     renderedUploadedVideoIds.clear();
+    watchlistVideoIds.clear();
+    watchlistList.replaceChildren();
   }
 }
 
@@ -482,6 +861,8 @@ function setVideoUploadBusy(isBusy) {
   cancelAddVideoButton.disabled = isBusy;
   signOutButton.disabled = isBusy;
   newVideoTitle.disabled = isBusy;
+  newVideoDescription.disabled = isBusy;
+  newVideoAgeRating.disabled = isBusy;
   newVideoFile.disabled = isBusy;
   newVideoPoster.disabled = isBusy;
 }
@@ -531,6 +912,8 @@ addVideoForm.addEventListener("submit", async (event) => {
   const file = newVideoFile.files[0];
   const posterFile = newVideoPoster.files[0] || null;
   const title = newVideoTitle.value.trim();
+  const description = newVideoDescription.value.trim();
+  const ageRating = newVideoAgeRating.value;
 
   if (
     !currentUser ||
@@ -541,6 +924,17 @@ addVideoForm.addEventListener("submit", async (event) => {
   }
   if (!title || title.length > 120) {
     setVideoUploadStatus("Vul een titel van maximaal 120 tekens in.", true);
+    return;
+  }
+  if (!description || description.length > 1000) {
+    setVideoUploadStatus(
+      "Vul een beschrijving van maximaal 1000 tekens in.",
+      true,
+    );
+    return;
+  }
+  if (!allowedAgeRatings.includes(ageRating)) {
+    setVideoUploadStatus("Kies een leeftijdscategorie voor deze video.", true);
     return;
   }
   if (!file) {
@@ -599,7 +993,7 @@ addVideoForm.addEventListener("submit", async (event) => {
   try {
     const { data: releaseData, error: releaseError } =
       await supabaseClient.functions.invoke("create-github-release", {
-        body: { title },
+        body: { title, description, age_rating: ageRating },
       });
     if (releaseError || !releaseData?.upload_session_id) {
       throw new Error(
@@ -721,6 +1115,11 @@ function renderUploadedVideo(record) {
   const item = {
     id: record.id,
     title: record.title,
+    description:
+      typeof record.description === "string" ? record.description : "",
+    age_rating: allowedAgeRatings.includes(record.age_rating)
+      ? record.age_rating
+      : "AL",
     type: record.type,
     video_url: record.video_url,
     poster_url: record.poster_url,
@@ -739,19 +1138,235 @@ function renderUploadedVideo(record) {
   }
   renderedUploadedVideoIds.add(item.id);
 
-  const card = document.createElement("article");
-  card.dataset.title = item.title;
-  const title = document.createElement("h2");
-  title.textContent = item.title;
-  card.className = "video-card uploaded-video-card";
+  const card = createVideoCard(item);
   card.id = `video-${item.id}`;
-  card.append(
-    title,
-    createVideoPlayer(item, getVideoPlaybackUrl(item.video_url)),
-  );
   videosList.append(card);
   videoCards.push({ video: item, card });
   filterVideos();
+}
+
+function createVideoCard(item) {
+  const card = document.createElement("article");
+  card.dataset.title = item.title;
+  card.className = "video-card uploaded-video-card";
+
+  const openButton = document.createElement("button");
+  openButton.className = "video-card-open";
+  openButton.type = "button";
+  openButton.setAttribute("aria-label", `Details bekijken: ${item.title}`);
+  openButton.addEventListener("click", () => navigateToVideo(item.id));
+
+  if (item.poster_url) {
+    const poster = document.createElement("img");
+    poster.className = "video-card-poster";
+    poster.src = item.poster_url;
+    poster.alt = "";
+    poster.loading = "lazy";
+    openButton.append(poster);
+  } else {
+    openButton.classList.add("video-card-no-poster");
+  }
+  const playIcon = document.createElement("span");
+  playIcon.className = "video-card-play-icon";
+  playIcon.setAttribute("aria-hidden", "true");
+  playIcon.textContent = "▶";
+  openButton.append(playIcon);
+
+  const title = document.createElement("button");
+  title.className = "video-card-title";
+  title.type = "button";
+  title.textContent = item.title;
+  title.addEventListener("click", () => navigateToVideo(item.id));
+  const heading = document.createElement("h2");
+  const ageRating = document.createElement("span");
+  ageRating.className = "video-age-rating";
+  ageRating.textContent = formatAgeRating(item.age_rating);
+  heading.append(title, ageRating);
+  const description = document.createElement("p");
+  description.className = "video-card-description";
+  description.textContent =
+    item.description || "Bekijk de details van deze video.";
+  const resumeLabel = document.createElement("p");
+  resumeLabel.className = "video-card-resume";
+  resumeLabel.hidden = true;
+  const watchlistButton = document.createElement("button");
+  watchlistButton.className = "secondary-button video-watchlist-toggle";
+  watchlistButton.type = "button";
+  watchlistButton.dataset.videoId = item.id;
+  const isSaved = watchlistVideoIds.has(item.id);
+  watchlistButton.textContent = isSaved
+    ? "✓ In mijn lijst"
+    : "＋ Mijn lijst";
+  watchlistButton.setAttribute("aria-pressed", String(isSaved));
+  watchlistButton.addEventListener("click", () =>
+    toggleVideoWatchlist(item.id, watchlistButton)
+  );
+  card.append(openButton, heading, description, resumeLabel, watchlistButton);
+  updateWatchlistButtons(item.id);
+
+  const savedProgress = readPlaybackProgress(item.id);
+  if (
+    savedProgress &&
+    savedProgress.currentTime < savedProgress.duration - 5
+  ) {
+    resumeLabel.textContent =
+      `Verder kijken vanaf ${formatPlaybackTime(savedProgress.currentTime)}`;
+    resumeLabel.hidden = false;
+  }
+  return card;
+}
+
+function navigateToVideo(videoId) {
+  const nextHash = `#video/${encodeURIComponent(videoId)}`;
+  if (window.location.hash === nextHash) {
+    renderPageRoute();
+  } else {
+    window.location.hash = nextHash;
+  }
+}
+
+function stopDetailPlayback() {
+  const media = videoDetailPlayer.querySelector("video");
+  if (media) {
+    saveActivePlaybackPosition();
+    media.pause();
+  }
+  saveActivePlaybackPosition = () => {};
+  videoDetailPlayer.replaceChildren();
+  videoDetailPlayer.hidden = true;
+}
+
+function renderVideoDetail(item) {
+  if (currentDetailVideo?.id !== item.id) {
+    stopDetailPlayback();
+  }
+  currentDetailVideo = item;
+  homePage.hidden = true;
+  watchGate.hidden = true;
+  videosPage.hidden = true;
+  videoDetailPage.hidden = false;
+  videoDetailTitle.textContent = item.title;
+  videoDetailAuthor.textContent = "Toegevoegd aan Streamx";
+  videoDetailAgeRating.textContent = formatAgeRating(item.age_rating);
+  videoDetailDescription.textContent =
+    item.description || "Voor deze video is nog geen beschrijving toegevoegd.";
+  if (item.poster_url) {
+    videoDetailPoster.src = item.poster_url;
+    videoDetailPoster.hidden = false;
+  } else {
+    videoDetailPoster.removeAttribute("src");
+    videoDetailPoster.hidden = true;
+  }
+  refreshDetailWatchButton();
+  updateDetailWatchlistButton();
+
+  const relatedVideos = videoCards
+    .map(({ video }) => video)
+    .filter((video) => video.id !== item.id)
+    .slice(0, 10);
+  videoRelatedList.replaceChildren();
+  for (const relatedVideo of relatedVideos) {
+    const button = document.createElement("button");
+    button.className = "video-related-card";
+    button.type = "button";
+    button.setAttribute("aria-label", `Details bekijken: ${relatedVideo.title}`);
+    button.addEventListener("click", () => navigateToVideo(relatedVideo.id));
+    const preview = document.createElement("span");
+    preview.className = "video-related-poster";
+    if (relatedVideo.poster_url) {
+      const poster = document.createElement("img");
+      poster.src = relatedVideo.poster_url;
+      poster.alt = "";
+      poster.loading = "lazy";
+      preview.append(poster);
+    }
+    const title = document.createElement("span");
+    title.className = "video-related-title";
+    title.textContent = relatedVideo.title;
+    button.append(preview, title);
+    videoRelatedList.append(button);
+  }
+}
+
+function renderPageRoute() {
+  if (!currentUser) {
+    videoDetailPage.hidden = true;
+    watchlistPage.hidden = true;
+    homePage.hidden = false;
+    videosPage.hidden = true;
+    return;
+  }
+
+  const videoRoute = /^#video\/([0-9a-f-]{36})$/i.exec(window.location.hash);
+  const selectedVideo = videoRoute
+    ? videoCards.find(({ video }) => video.id === videoRoute[1])?.video
+    : null;
+  if (selectedVideo) {
+    watchlistPage.hidden = true;
+    renderVideoDetail(selectedVideo);
+    return;
+  }
+
+  if (currentDetailVideo || !videoDetailPage.hidden) {
+    stopDetailPlayback();
+    currentDetailVideo = null;
+  }
+  if (window.location.hash === "#my-list") {
+    videoDetailPage.hidden = true;
+    homePage.hidden = true;
+    videosPage.hidden = true;
+    watchlistPage.hidden = false;
+    watchGate.hidden = true;
+    renderWatchlist();
+    return;
+  }
+  videoDetailPage.hidden = true;
+  watchlistPage.hidden = true;
+  homePage.hidden = false;
+  videosPage.hidden = false;
+  watchGate.hidden = true;
+}
+
+function playCurrentDetailVideo() {
+  if (!currentDetailVideo) return;
+  let player = videoDetailPlayer.querySelector(".video-player");
+  if (!player) {
+    const video = currentDetailVideo;
+    player = createVideoPlayer(video, getVideoPlaybackUrl(video.video_url));
+    videoDetailPlayer.replaceChildren(player);
+    const media = player.querySelector("video");
+    const savedProgress = readPlaybackProgress(video.id);
+    if (savedProgress) {
+      const restorePosition = () => {
+        if (savedProgress.currentTime < media.duration - 5) {
+          media.currentTime = savedProgress.currentTime;
+        } else {
+          removePlaybackProgress(video.id);
+        }
+      };
+      if (media.readyState >= HTMLMediaElement.HAVE_METADATA) {
+        restorePosition();
+      } else {
+        media.addEventListener("loadedmetadata", restorePosition, {
+          once: true,
+        });
+      }
+    }
+  }
+  videoDetailPlayer.hidden = false;
+  const media = player.querySelector("video");
+  if (media.ended) media.currentTime = 0;
+  media.play().catch(() => {
+    const status = player.querySelector(".video-player-status");
+    status.textContent = "Deze video kan niet worden afgespeeld.";
+    status.hidden = false;
+  });
+  videoDetailPlayer.scrollIntoView({
+    behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? "auto"
+      : "smooth",
+    block: "center",
+  });
 }
 
 function getVideoPlaybackUrl(videoUrl) {
@@ -768,18 +1383,160 @@ function getVideoPlaybackUrl(videoUrl) {
   return streamUrl.toString();
 }
 
+async function filterAvailableVideos(videos) {
+  const availableVideos = [];
+  let availabilityCheckFailed = false;
+  const batchSize = 6;
+
+  for (let index = 0; index < videos.length; index += batchSize) {
+    const batch = videos.slice(index, index + batchSize);
+    const results = await Promise.all(
+      batch.map(async (video) => {
+        const playbackUrl = getVideoPlaybackUrl(video.video_url);
+        if (playbackUrl === video.video_url) {
+          return { video, available: true };
+        }
+        try {
+          const response = await fetch(playbackUrl, {
+            method: "HEAD",
+            cache: "no-store",
+          });
+          if (
+            response.status === 404 &&
+            response.headers.get("X-Streamx-Video-Availability") === "missing"
+          ) {
+            return { video, available: false };
+          }
+          if (!response.ok) {
+            return { video, available: true, checkFailed: true };
+          }
+          return { video, available: true };
+        } catch (error) {
+          console.warn(
+            `Beschikbaarheid van "${video.title}" controleren is mislukt.`,
+            error,
+          );
+          return { video, available: true, checkFailed: true };
+        }
+      }),
+    );
+
+    for (const result of results) {
+      if (result.available) availableVideos.push(result.video);
+      if (result.checkFailed) availabilityCheckFailed = true;
+    }
+  }
+  return { videos: availableVideos, availabilityCheckFailed };
+}
+
 async function loadUploadedVideos() {
   if (!supabaseClient || !currentUser) return;
+  const userId = currentUser.id;
   const { data, error } = await supabaseClient
     .from("videos")
-    .select("id, title, video_url, poster_url, type, author_name, user_id")
+    .select(
+      "id, title, description, age_rating, video_url, poster_url, type, author_name, user_id",
+    )
     .order("created_at", { ascending: true });
   if (error) {
     setAccountStatus(`Video's laden mislukt: ${error.message}`, true);
     return;
   }
-  for (const record of data) renderUploadedVideo(record);
+  const availability = await filterAvailableVideos(data);
+  if (currentUser?.id !== userId) return;
+  await loadPersonalVideoData(availability.videos);
+  if (currentUser?.id !== userId) return;
+  for (const record of availability.videos) renderUploadedVideo(record);
+  renderWatchlist();
+  renderPageRoute();
+  if (availability.availabilityCheckFailed) {
+    setAccountStatus(
+      "Niet alle video's konden op GitHub gecontroleerd worden; die blijven voorlopig zichtbaar.",
+      true,
+    );
+  }
 }
+
+async function loadPersonalVideoData(videos) {
+  const userId = currentUser?.id;
+  if (!supabaseClient || !userId) return;
+  const [watchlistResult, progressResult] = await Promise.all([
+    supabaseClient
+      .from("video_watchlist")
+      .select("video_id")
+      .eq("user_id", userId),
+    supabaseClient
+      .from("video_watch_progress")
+      .select("video_id, position_seconds, duration_seconds, updated_at")
+      .eq("user_id", userId),
+  ]);
+  if (currentUser?.id !== userId) return;
+
+  const errors = [];
+  watchlistVideoIds.clear();
+  if (watchlistResult.error) {
+    errors.push(`Mijn lijst synchroniseren mislukt: ${watchlistResult.error.message}`);
+  } else {
+    for (const entry of watchlistResult.data) {
+      if (typeof entry.video_id === "string") {
+        watchlistVideoIds.add(entry.video_id);
+      }
+    }
+  }
+
+  if (progressResult.error) {
+    errors.push(
+      `Kijkvoortgang synchroniseren mislukt: ${progressResult.error.message}`,
+    );
+  } else {
+    const remoteProgress = new Map(
+      progressResult.data.map((entry) => [
+        entry.video_id,
+        {
+          currentTime: entry.position_seconds,
+          duration: entry.duration_seconds,
+          updatedAt: Date.parse(entry.updated_at) || 0,
+        },
+      ]),
+    );
+    for (const video of videos) {
+      const local = readPlaybackProgress(video.id);
+      const remote = remoteProgress.get(video.id);
+      const localCanResume = hasResumablePlaybackProgress(local);
+      const remoteCanResume = hasResumablePlaybackProgress(remote);
+      if (remoteCanResume) {
+        if (!localCanResume || remote.updatedAt >= local.updatedAt) {
+          storePlaybackProgress(video.id, remote);
+        } else {
+          syncPlaybackProgress(video.id, local);
+        }
+      } else if (localCanResume) {
+        syncPlaybackProgress(video.id, local);
+      } else if (remote) {
+        if (local) removePlaybackProgress(video.id);
+        else deleteRemotePlaybackProgress(video.id);
+      } else if (local) {
+        removePlaybackProgress(video.id);
+      }
+    }
+  }
+
+  setAccountStatus(
+    errors.length
+      ? errors.join(" ")
+      : "Mijn lijst en kijkvoortgang zijn gesynchroniseerd.",
+    errors.length > 0,
+  );
+}
+
+videoDetailWatchButton.addEventListener("click", playCurrentDetailVideo);
+videoDetailWatchlistButton.addEventListener("click", () => {
+  if (currentDetailVideo) {
+    toggleVideoWatchlist(currentDetailVideo.id, videoDetailWatchlistButton);
+  }
+});
+window.addEventListener("hashchange", renderPageRoute);
+window.addEventListener("pagehide", () => saveActivePlaybackPosition());
 
 async function loadAuthSession() {
   if (!supabaseClient) {
@@ -988,6 +1745,12 @@ heroActionButton.addEventListener("click", () => {
 });
 gateLoginButton.addEventListener("click", openAccountPanel);
 catalogNavLink.addEventListener("click", (event) => {
+  if (!currentUser) {
+    event.preventDefault();
+    openAccountPanel();
+  }
+});
+watchlistNavLink.addEventListener("click", (event) => {
   if (!currentUser) {
     event.preventDefault();
     openAccountPanel();

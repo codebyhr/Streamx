@@ -12,7 +12,7 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" type="image/png" sizes="192x192" href="./icon-512.png" />
     <link rel="apple-touch-icon" href="./icon-512.png" />
-    <link rel="stylesheet" href="./streamx.css?v=2.2" />
+    <link rel="stylesheet" href="./streamx.css?v=2.5" />
   </head>
   <body>
     <header class="site-header">
@@ -24,6 +24,9 @@
         <a class="nav-link is-active" href="#home" aria-current="page">Home</a>
         <a class="nav-link" id="catalog-nav-link" href="#videos-page">
           Ontdek
+        </a>
+        <a class="nav-link" id="watchlist-nav-link" href="#my-list" hidden>
+          Mijn lijst
         </a>
       </nav>
       <div class="header-account">
@@ -151,7 +154,9 @@
       <section id="home" class="hero" aria-labelledby="hero-title">
         <div class="hero-content">
           <p class="hero-kicker">Jouw Streamx</p>
-          <h1 id="hero-title">Jouw volgende <span>favoriet</span> begint hier.</h1>
+          <h1 id="hero-title">
+            Jouw volgende <span>favoriet</span> begint hier.
+          </h1>
           <p class="hero-copy">
             Ontdek video's om bij weg te dromen. Log in en kijk verder waar en
             wanneer jij wilt.
@@ -253,6 +258,76 @@
           Geen video's gevonden.
         </p>
       </section>
+      <section id="watchlist-page" aria-labelledby="watchlist-heading" hidden>
+        <div class="section-heading">
+          <div>
+            <p class="hero-kicker">Bewaard voor later</p>
+            <h2 id="watchlist-heading">Mijn lijst</h2>
+          </div>
+        </div>
+        <div id="watchlist-list" class="videos-list watchlist-list"></div>
+        <p id="watchlist-empty" class="watchlist-empty">
+          Je lijst is nog leeg. Voeg video's toe met de knop “Mijn lijst”.
+        </p>
+      </section>
+      <section
+        id="video-detail-page"
+        class="video-detail-page"
+        aria-labelledby="video-detail-title"
+        hidden
+      >
+        <div class="video-detail-hero">
+          <img
+            id="video-detail-poster"
+            class="video-detail-poster"
+            alt=""
+            hidden
+          />
+          <div class="video-detail-content">
+            <a class="video-detail-back" href="#videos-page">
+              <span aria-hidden="true">←</span> Terug naar aanbod
+            </a>
+            <p class="hero-kicker">Streamx presenteert</p>
+            <h1 id="video-detail-title"></h1>
+            <div class="video-detail-meta">
+              <p id="video-detail-author" class="video-detail-author"></p>
+              <span
+                id="video-detail-age-rating"
+                class="video-age-rating"
+              ></span>
+            </div>
+            <p
+              id="video-detail-description"
+              class="video-detail-description"
+            ></p>
+            <div class="video-detail-actions">
+              <button
+                id="video-detail-watch"
+                class="primary-button video-detail-watch"
+                type="button"
+              >
+                Afspelen
+              </button>
+              <button
+                id="video-detail-watchlist"
+                class="secondary-button video-detail-watchlist"
+                type="button"
+                aria-pressed="false"
+              >
+                ＋ Mijn lijst
+              </button>
+            </div>
+          </div>
+        </div>
+        <div id="video-detail-player" class="video-detail-player" hidden></div>
+        <section
+          class="video-related-section"
+          aria-labelledby="video-related-title"
+        >
+          <h2 id="video-related-title">Meer om te ontdekken</h2>
+          <div id="video-related-list" class="video-related-list"></div>
+        </section>
+      </section>
       <dialog
         id="add-video-dialog"
         class="add-video-dialog"
@@ -262,7 +337,9 @@
           <div class="add-video-heading">
             <p class="hero-kicker">Alleen voor beheer</p>
             <h2 id="add-video-title">Video toevoegen</h2>
-            <p>Je MP4 wordt als asset bij een nieuwe GitHub Release geplaatst.</p>
+            <p>
+              Je MP4 wordt als asset bij een nieuwe GitHub Release geplaatst.
+            </p>
           </div>
           <label for="new-video-title">Videotitel</label>
           <input
@@ -273,6 +350,30 @@
             autocomplete="off"
             required
           />
+          <label for="new-video-description">Beschrijving</label>
+          <textarea
+            id="new-video-description"
+            name="description"
+            maxlength="1000"
+            rows="4"
+            required
+          ></textarea>
+          <p class="upload-help">
+            Beschrijf kort waar de video over gaat (maximaal 1000 tekens).
+          </p>
+          <label for="new-video-age-rating">Leeftijdsclassificatie</label>
+          <select id="new-video-age-rating" name="age_rating" required>
+            <option value="" selected disabled>
+              Kies een leeftijdscategorie
+            </option>
+            <option value="AL">Alle leeftijden (AL)</option>
+            <option value="6">6+</option>
+            <option value="9">9+</option>
+            <option value="12">12+</option>
+            <option value="16">16+</option>
+            <option value="18">18+</option>
+          </select>
+          <p class="upload-help">Kies de aanbevolen minimumleeftijd.</p>
           <label for="new-video-file">MP4-bestand</label>
           <input
             id="new-video-file"
@@ -316,11 +417,7 @@
             >
               Annuleren
             </button>
-            <button
-              id="submit-add-video"
-              class="primary-button"
-              type="submit"
-            >
+            <button id="submit-add-video" class="primary-button" type="submit">
               Uploaden
             </button>
           </div>
@@ -332,6 +429,6 @@
     </main>
     <script src="./supabase-config.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="./app.js?v=2.3" defer></script>
+    <script src="./app.js?v=3.1" defer></script>
   </body>
 </html>
