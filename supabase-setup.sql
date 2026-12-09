@@ -323,13 +323,14 @@ select
   public.videos.episode_number,
   video_series.title as series_title,
   video_series.description as series_description,
-  video_series.poster_url as series_poster_url
+  video_series.poster_url as series_poster_url,
+  public.videos.video_url
 from public.videos
 left join public.video_series on video_series.id = public.videos.series_id
 where public.videos.type = 'video';
 
 comment on view public.video_catalog is
-  'Public catalog metadata only; never expose video_url here.';
+  'Public catalog metadata and public GitHub URLs; media bytes stay on GitHub.';
 
 revoke all on public.video_catalog from public, anon, authenticated;
 grant select on public.video_catalog to anon, authenticated;

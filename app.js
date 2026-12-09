@@ -123,6 +123,7 @@ const renderedUploadedVideoIds = new Set();
 const watchlistVideoIds = new Set();
 const videoSeriesById = new Map();
 const catalogCards = [];
+const availabilityCache = new Map();
 const playbackSyncQueues = new Map();
 let catalogMode = "films";
 let catalogLoadPromise = null;
@@ -1793,6 +1794,10 @@ function renderUploadedVideo(record) {
     return;
   }
   renderedUploadedVideoIds.add(item.id);
+  availabilityCache.set(item.id, {
+    available: true,
+    expiresAt: Date.now() + 60_000,
+  });
 
   if (
     item.media_type === "episode" &&
@@ -2379,11 +2384,19 @@ async function fetchUploadedVideos(userId) {
     });
   }
   if (currentUser?.id !== userId) return false;
-  await loadPersonalVideoData(videosResult.data);
+  const availability = await filterVideosByAvailability(videosResult.data);
   if (currentUser?.id !== userId) return false;
-  for (const record of videosResult.data) renderUploadedVideo(record);
+  await loadPersonalVideoData(availability.videos);
+  if (currentUser?.id !== userId) return false;
+  for (const record of availability.videos) renderUploadedVideo(record);
   renderWatchlist();
   renderPageRoute();
+  if (availability.availabilityCheckFailed) {
+    setAccountStatus(
+      "GitHub kon sommige video's niet controleren; die blijven voorlopig zichtbaar.",
+      true,
+    );
+  }
   return true;
 }
 
@@ -2396,7 +2409,7 @@ async function fetchPublicVideos() {
   const { data, error } = await supabaseClient
     .from("video_catalog")
     .select(
-      "id, title, description, age_rating, poster_url, type, author_name, created_at, media_type, series_id, season_number, episode_number, series_title, series_description, series_poster_url",
+      "id, title, description, age_rating, poster_url, type, author_name, created_at, media_type, series_id, season_number, episode_number, series_title, series_description, series_poster_url, video_url",
     )
     .order("created_at", { ascending: true });
   if (error) {
@@ -2404,8 +2417,16 @@ async function fetchPublicVideos() {
     return false;
   }
   if (currentUser) return false;
-  for (const record of data) renderUploadedVideo(record);
+  const availability = await filterVideosByAvailability(data);
+  if (currentUser) return false;
+  for (const record of availability.videos) renderUploadedVideo(record);
   renderPageRoute();
+  if (availability.availabilityCheckFailed) {
+    setAccountStatus(
+      "GitHub kon sommige video's niet controleren; die blijven voorlopig zichtbaar.",
+      true,
+    );
+  }
   return true;
 }
 
@@ -2489,6 +2510,192 @@ videoDetailWatchlistButton.addEventListener("click", () => {
 });
 window.addEventListener("hashchange", renderPageRoute);
 window.addEventListener("pagehide", () => saveActivePlaybackPosition());
+
+function parseGitHubReleaseVideoUrl(videoUrl) {
+  if (typeof videoUrl !== "string") return null;
+  try {
+    const url = new URL(videoUrl);
+    if (
+      url.protocol !== "https:" ||
+      url.hostname !== "github.com" ||
+      url.port ||
+      url.username ||
+      url.password ||
+      url.hash
+    ) {
+      return null;
+    }
+    const segments = url.pathname.split("/").map((segment) => {
+      try {
+        return decodeURIComponent(segment);
+      } catch {
+        return "";
+      }
+    });
+    if (
+      segments.length !== 7 ||
+      segments[1] !== "henkje23" ||
+      !["video-s", "viddo"].includes(segments[2]) ||
+      segments[3] !== "releases" ||
+      segments[4] !== "download" ||
+      !segments[5] ||
+      !segments[6].toLowerCase().endsWith(".mp4") ||
+      segments[6].includes("/")
+    ) {
+      return null;
+    }
+    return {
+      repository: `${segments[1]}/${segments[2]}`,
+      tag: segments[5],
+      assetName: segments[6],
+    };
+  } catch {
+    return null;
+  }
+}
+
+function cacheVideoAvailability(video, available, checkFailed = false) {
+  availabilityCache.set(video.id, {
+    available,
+    checkFailed,
+    expiresAt: Date.now() + (checkFailed ? 30_000 : 60_000),
+  });
+}
+
+async function filterVideosByAvailability(videos) {
+  const availableVideos = [];
+  const pendingVideos = [];
+  let availabilityCheckFailed = false;
+  const now = Date.now();
+
+  for (const video of videos) {
+    const cached = availabilityCache.get(video.id);
+    if (cached && cached.expiresAt > now) {
+      if (cached.available) availableVideos.push(video);
+      if (cached.checkFailed) availabilityCheckFailed = true;
+      continue;
+    }
+    if (typeof video.video_url !== "string" || !video.video_url) {
+      cacheVideoAvailability(video, true, true);
+      availableVideos.push(video);
+      availabilityCheckFailed = true;
+      continue;
+    }
+    const reference = parseGitHubReleaseVideoUrl(video.video_url);
+    if (!reference) {
+      console.error("Video heeft geen geldige publieke GitHub Release-URL:", video.id);
+      cacheVideoAvailability(video, false);
+      continue;
+    }
+    pendingVideos.push({ video, reference });
+  }
+
+  const videosByRepository = new Map();
+  for (const item of pendingVideos) {
+    if (!videosByRepository.has(item.reference.repository)) {
+      videosByRepository.set(item.reference.repository, new Map());
+    }
+    const videosByTag = videosByRepository.get(item.reference.repository);
+    if (!videosByTag.has(item.reference.tag)) {
+      videosByTag.set(item.reference.tag, []);
+    }
+    videosByTag.get(item.reference.tag).push(item);
+  }
+
+  for (const [repository, videosByTag] of videosByRepository) {
+    const unresolvedTags = new Set(videosByTag.keys());
+    for (let page = 1; page <= 10 && unresolvedTags.size > 0; page += 1) {
+      let response;
+      try {
+        response = await fetch(
+          `https://api.github.com/repos/${repository}/releases?per_page=100&page=${page}`,
+          {
+            headers: { Accept: "application/vnd.github+json" },
+            cache: "default",
+          },
+        );
+      } catch (error) {
+        console.error("GitHub-releasecontrole mislukt (HTTP 0):", error);
+        availabilityCheckFailed = true;
+        break;
+      }
+
+      if (!response.ok) {
+        const body = await response.text();
+        console.error(
+          `GitHub-releasecontrole mislukt (HTTP ${response.status}):`,
+          body,
+        );
+        if (response.status === 404) {
+          for (const entries of videosByTag.values()) {
+            for (const { video } of entries) {
+              cacheVideoAvailability(video, false);
+            }
+          }
+          unresolvedTags.clear();
+        } else {
+          availabilityCheckFailed = true;
+        }
+        break;
+      }
+
+      let releases;
+      try {
+        releases = await response.json();
+      } catch (error) {
+        console.error(
+          `GitHub-releasecontrole antwoord kon niet worden gelezen (HTTP ${response.status}):`,
+          error,
+        );
+        availabilityCheckFailed = true;
+        break;
+      }
+      if (!Array.isArray(releases)) {
+        console.error(
+          `GitHub-releasecontrole gaf een ongeldig antwoord (HTTP ${response.status}).`,
+        );
+        availabilityCheckFailed = true;
+        break;
+      }
+
+      for (const release of releases) {
+        const entries = videosByTag.get(release.tag_name);
+        if (!entries) continue;
+        for (const { video, reference } of entries) {
+          const available = Array.isArray(release.assets) &&
+            release.assets.some((asset) => asset.name === reference.assetName);
+          cacheVideoAvailability(video, available);
+        }
+        unresolvedTags.delete(release.tag_name);
+      }
+
+      if (releases.length < 100) {
+        for (const tag of unresolvedTags) {
+          for (const { video } of videosByTag.get(tag)) {
+            cacheVideoAvailability(video, false);
+          }
+        }
+        unresolvedTags.clear();
+      }
+    }
+
+    if (unresolvedTags.size > 0) {
+      availabilityCheckFailed = true;
+      for (const tag of unresolvedTags) {
+        for (const { video } of videosByTag.get(tag)) {
+          cacheVideoAvailability(video, true, true);
+        }
+      }
+    }
+  }
+
+  for (const item of pendingVideos) {
+    const cached = availabilityCache.get(item.video.id);
+    if (cached?.available) availableVideos.push(item.video);
+    if (cached?.checkFailed) availabilityCheckFailed = true;
+  }
+  return { videos: availableVideos, availabilityCheckFailed };
+}
 
 async function loadAuthSession() {
   if (!supabaseClient) {
