@@ -12,7 +12,7 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" type="image/png" sizes="192x192" href="./icon-512.png" />
     <link rel="apple-touch-icon" href="./icon-512.png" />
-    <link rel="stylesheet" href="./streamx.css?v=2.8" />
+    <link rel="stylesheet" href="./streamx.css?v=2.9" />
   </head>
   <body>
     <header class="site-header">
@@ -88,6 +88,24 @@
                 Uitloggen
               </button>
             </div>
+            <section id="github-upload-settings" class="recovery-panel" hidden>
+              <strong>GitHub-uploadinstellingen</strong>
+              <label class="github-token-save-label" for="github-token-save">
+                <input id="github-token-save" type="checkbox" />
+                GitHub-token lokaal opslaan
+              </label>
+              <input
+                id="github-token-input"
+                type="password"
+                autocomplete="new-password"
+                placeholder="GitHub-token"
+                aria-label="GitHub-token"
+              />
+              <p id="github-token-status" class="upload-help">
+                Gebruik een token met schrijfrechten voor Releases in video-s.
+                De token wordt alleen in deze browser opgeslagen.
+              </p>
+            </section>
             <section
               id="recovery-code-result"
               class="recovery-panel"
@@ -526,6 +544,6 @@
     </main>
     <script src="./supabase-config.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="./app.js?v=3.5" defer></script>
+    <script src="./app.js?v=3.6" defer></script>
   </body>
 </html>

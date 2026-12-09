@@ -94,10 +94,15 @@ const accountPanel = document.querySelector(".account-panel");
 const accountEmail = document.querySelector("#account-email");
 const accountPassword = document.querySelector("#account-password");
 const accountName = document.querySelector("#account-name");
+const githubUploadSettings = document.querySelector("#github-upload-settings");
+const githubTokenSave = document.querySelector("#github-token-save");
+const githubTokenInput = document.querySelector("#github-token-input");
+const githubTokenStatus = document.querySelector("#github-token-status");
 const installAppButton = document.querySelector("#install-app-button");
 const videoUploadAllowedEmail = "hendrikbrouns2@hotmail.com";
 const maxVideoSize = 1024 * 1024 * 1024;
 const maxPosterSize = 5 * 1024 * 1024;
+const githubRepositoryPath = "/repos/henkje23/video-s";
 const allowedAgeRatings = ["AL", "6", "9", "12", "16", "18"];
 const posterMimeTypes = {
   "image/jpeg": "jpg",
@@ -118,7 +123,6 @@ const renderedUploadedVideoIds = new Set();
 const watchlistVideoIds = new Set();
 const videoSeriesById = new Map();
 const catalogCards = [];
-const availabilityCache = new Map();
 const playbackSyncQueues = new Map();
 let catalogMode = "films";
 let catalogLoadPromise = null;
@@ -770,10 +774,39 @@ function setAccountStatus(message, isError = false) {
   accountStatus.dataset.error = String(isError);
 }
 
+function githubTokenStorageKey(userId) {
+  return `streamx.github-token.${userId}`;
+}
+
+function updateGitHubUploadSettings(user) {
+  const isUploader =
+    user?.email?.trim().toLowerCase() === videoUploadAllowedEmail;
+  githubUploadSettings.hidden = !isUploader;
+  githubTokenInput.value = "";
+  if (!isUploader) {
+    githubTokenSave.checked = false;
+    return;
+  }
+
+  try {
+    const savedToken = localStorage.getItem(githubTokenStorageKey(user.id));
+    githubTokenSave.checked = Boolean(savedToken);
+    githubTokenStatus.textContent = savedToken
+      ? "Er is een token in deze browser opgeslagen. Voer een nieuwe in om deze te vervangen."
+      : "Gebruik een token met schrijfrechten voor Releases in video-s. De token wordt alleen in deze browser opgeslagen.";
+  } catch (error) {
+    githubTokenSave.checked = false;
+    githubTokenStatus.textContent =
+      "De browseropslag is niet beschikbaar. Schakel lokale opslag in om GitHub-upload te gebruiken.";
+    console.error("GitHub-token uit browseropslag lezen is mislukt:", error);
+  }
+}
+
 function renderAccount(user) {
   const userChanged = currentUser?.id !== user?.id;
   if (userChanged && currentUser?.id) stopDetailPlayback();
   currentUser = user;
+  updateGitHubUploadSettings(user);
   watchGate.hidden = Boolean(user);
   watchlistNavLink.hidden = !user;
   videosPage.hidden = false;
@@ -850,6 +883,79 @@ function setVideoUploadStatus(message, isError = false) {
   videoUploadStatus.dataset.error = String(isError);
 }
 
+githubTokenSave.addEventListener("change", () => {
+  if (!currentUser || currentUser.email?.trim().toLowerCase() !== videoUploadAllowedEmail) {
+    return;
+  }
+  const key = githubTokenStorageKey(currentUser.id);
+  if (!githubTokenSave.checked) {
+    try {
+      localStorage.removeItem(key);
+      githubTokenInput.value = "";
+      githubTokenStatus.textContent = "De opgeslagen GitHub-token is verwijderd.";
+    } catch (error) {
+      githubTokenStatus.textContent =
+        "De opgeslagen GitHub-token kon niet worden verwijderd.";
+      console.error("GitHub-token uit browseropslag verwijderen is mislukt:", error);
+    }
+    return;
+  }
+
+  const token = githubTokenInput.value.trim();
+  if (!token) {
+    githubTokenStatus.textContent =
+      "Plak een GitHub-token in het veld om deze lokaal op te slaan.";
+    return;
+  }
+  try {
+    localStorage.setItem(key, token);
+    githubTokenInput.value = "";
+    githubTokenStatus.textContent = "De GitHub-token is lokaal opgeslagen.";
+  } catch (error) {
+    githubTokenStatus.textContent =
+      "De GitHub-token kon niet in browseropslag worden opgeslagen.";
+    console.error("GitHub-token in browseropslag opslaan is mislukt:", error);
+  }
+});
+
+githubTokenInput.addEventListener("change", () => {
+  if (!githubTokenSave.checked || !currentUser) return;
+  const token = githubTokenInput.value.trim();
+  if (!token) return;
+  try {
+    localStorage.setItem(githubTokenStorageKey(currentUser.id), token);
+    githubTokenInput.value = "";
+    githubTokenStatus.textContent = "De GitHub-token is lokaal opgeslagen.";
+  } catch (error) {
+    githubTokenStatus.textContent =
+      "De GitHub-token kon niet in browseropslag worden opgeslagen.";
+    console.error("GitHub-token in browseropslag opslaan is mislukt:", error);
+  }
+});
+
+function getGitHubUploadToken() {
+  if (
+    !currentUser ||
+    currentUser.email?.trim().toLowerCase() !== videoUploadAllowedEmail
+  ) {
+    throw new Error("Dit account heeft geen uploadtoegang.");
+  }
+  if (!githubTokenSave.checked) {
+    throw new Error("Sla eerst je GitHub-token lokaal op via de accountinstellingen.");
+  }
+  const token = githubTokenInput.value.trim() ||
+    localStorage.getItem(githubTokenStorageKey(currentUser.id));
+  if (!token) {
+    throw new Error("Vul je GitHub-token in en schakel lokaal opslaan in.");
+  }
+  if (githubTokenInput.value.trim()) {
+    localStorage.setItem(githubTokenStorageKey(currentUser.id), token);
+    githubTokenInput.value = "";
+    githubTokenStatus.textContent = "De GitHub-token is lokaal opgeslagen.";
+  }
+  return token;
+}
+
 function getPosterContentType(file) {
   if (Object.prototype.hasOwnProperty.call(posterMimeTypes, file.type)) {
     return file.type;
@@ -869,51 +975,308 @@ function clearPosterPreview() {
   posterPreview.hidden = true;
 }
 
-function uploadPosterAsset(
-  functionUrl,
-  uploadSessionId,
-  accessToken,
-  posterFile,
-  contentType,
-) {
+function createGitHubHttpError(action, status, responseBody = "") {
+  const message = `${action} mislukt (HTTP ${status}).`;
+  console.error(`${action} failed (HTTP ${status}):`, responseBody);
+  const error = new Error(message);
+  error.status = status;
+  return error;
+}
+
+async function githubApiRequest(token, path, options = {}) {
+  let response;
+  try {
+    response = await fetch(`https://api.github.com${path}`, {
+      method: options.method || "GET",
+      headers: {
+        Accept: "application/vnd.github+json",
+        Authorization: `Bearer ${token}`,
+        "X-GitHub-Api-Version": "2022-11-28",
+        ...(options.body ? { "Content-Type": "application/json" } : {}),
+      },
+      ...(options.body ? { body: JSON.stringify(options.body) } : {}),
+    });
+  } catch (error) {
+    console.error(`${options.action || "GitHub API-aanvraag"} failed (HTTP 0):`, error);
+    error.status = 0;
+    throw error;
+  }
+  if (!response.ok) {
+    const body = await response.text();
+    throw createGitHubHttpError(
+      options.action || "GitHub API-aanvraag",
+      response.status,
+      body,
+    );
+  }
+  return response;
+}
+
+async function findGitHubReleaseByTag(token, tag) {
+  try {
+    const response = await githubApiRequest(
+      token,
+      `${githubRepositoryPath}/releases/tags/${encodeURIComponent(tag)}`,
+      { action: "GitHub Release na verbindingsfout controleren" },
+    );
+    return await response.json();
+  } catch (error) {
+    if (error.status === 404) return null;
+    throw error;
+  }
+}
+
+async function createGitHubRelease(token, title, description, tag) {
+  const maxAttempts = 3;
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      const response = await githubApiRequest(
+        token,
+        `${githubRepositoryPath}/releases`,
+        {
+          method: "POST",
+          action: "GitHub Release aanmaken",
+          body: {
+            tag_name: tag,
+            name: title,
+            body: description,
+            draft: true,
+            prerelease: false,
+          },
+        },
+      );
+      const release = await response.json();
+      if (!Number.isInteger(release.id)) {
+        throw createGitHubHttpError(
+          "GitHub Release-antwoord valideren",
+          response.status,
+          JSON.stringify(release),
+        );
+      }
+      return release;
+    } catch (error) {
+      if (
+        (error.status !== 0 &&
+          error.status !== 422 &&
+          !shouldRetryGitHubUpload(error)) ||
+        attempt === maxAttempts
+      ) {
+        throw error;
+      }
+      const existingRelease = await findGitHubReleaseByTag(token, tag);
+      if (existingRelease) return existingRelease;
+      await new Promise((resolve) =>
+        window.setTimeout(resolve, retryDelay(error, attempt))
+      );
+    }
+  }
+  throw new Error("GitHub Release kon niet worden aangemaakt.");
+}
+
+async function publishGitHubRelease(token, release) {
+  const response = await githubApiRequest(
+    token,
+    `${githubRepositoryPath}/releases/${release.id}`,
+    {
+      method: "PATCH",
+      action: "GitHub Release publiceren",
+      body: { draft: false },
+    },
+  );
+  const publishedRelease = await response.json();
+  if (publishedRelease.draft !== false) {
+    throw createGitHubHttpError(
+      "GitHub Release-publicatie controleren",
+      response.status,
+      JSON.stringify(publishedRelease),
+    );
+  }
+  return publishedRelease;
+}
+
+async function getUploadedGitHubAsset(token, releaseId, name) {
+  const response = await githubApiRequest(
+    token,
+    `${githubRepositoryPath}/releases/${releaseId}/assets?per_page=100`,
+    { action: "GitHub Release-assets controleren" },
+  );
+  const assets = await response.json();
+  if (!Array.isArray(assets)) {
+    throw new Error("GitHub gaf een ongeldig overzicht van Release-assets terug.");
+  }
+  return assets.find((asset) => asset.name === name) || null;
+}
+
+function uploadGitHubAssetAttempt(token, release, file, name, contentType, onProgress) {
   return new Promise((resolve, reject) => {
     const request = new XMLHttpRequest();
-    const uploadUrl = new URL(functionUrl);
-    uploadUrl.searchParams.set("upload_session_id", uploadSessionId);
-    uploadUrl.searchParams.set("asset_type", "poster");
+    const uploadUrl = new URL(
+      `https://uploads.github.com${githubRepositoryPath}/releases/${release.id}/assets`,
+    );
+    uploadUrl.searchParams.set("name", name);
     request.open("POST", uploadUrl.toString());
-    request.responseType = "json";
-    request.setRequestHeader("Authorization", `Bearer ${accessToken}`);
-    request.setRequestHeader("apikey", configuredKey);
+    request.setRequestHeader("Accept", "application/vnd.github+json");
+    request.setRequestHeader("Authorization", `Bearer ${token}`);
+    request.setRequestHeader("X-GitHub-Api-Version", "2022-11-28");
     request.setRequestHeader("Content-Type", contentType);
     request.upload.addEventListener("progress", (uploadEvent) => {
       if (!uploadEvent.lengthComputable) return;
       const percentage = Math.round(
         (uploadEvent.loaded / uploadEvent.total) * 100,
       );
-      videoUploadProgress.value = percentage;
-      setVideoUploadStatus(`Poster uploaden... ${percentage}%`);
+      onProgress(percentage);
     });
     request.addEventListener("load", () => {
       if (request.status < 200 || request.status >= 300) {
-        reject(
-          new Error(
-            request.response?.error ||
-              `Poster uploaden mislukt (HTTP ${request.status}).`,
-          ),
+        const body = request.responseText || "";
+        const error = createGitHubHttpError(
+          `GitHub-asset ${name} uploaden`,
+          request.status,
+          body,
         );
+        error.retryAfter = request.getResponseHeader("Retry-After");
+        reject(error);
         return;
       }
-      resolve(request.response);
+      try {
+        const asset = JSON.parse(request.responseText);
+        if (
+          asset.name !== name ||
+          typeof asset.browser_download_url !== "string"
+        ) {
+          reject(
+            createGitHubHttpError(
+              `GitHub-asset ${name}-antwoord valideren`,
+              request.status,
+              request.responseText,
+            ),
+          );
+          return;
+        }
+        resolve(asset);
+      } catch (error) {
+        if (error.status !== undefined) {
+          reject(error);
+          return;
+        }
+        reject(
+          createGitHubHttpError(
+            `GitHub-asset ${name}-antwoord valideren`,
+            request.status,
+            request.responseText,
+          ),
+        );
+      }
     });
     request.addEventListener("error", () => {
-      reject(new Error("Verbinding verbroken tijdens het uploaden van de poster."));
+      const error = createGitHubHttpError(
+        `GitHub-asset ${name} uploaden`,
+        request.status || 0,
+        "Geen HTTP-antwoord ontvangen.",
+      );
+      reject(error);
     });
     request.addEventListener("abort", () => {
-      reject(new Error("Het uploaden van de poster is afgebroken."));
+      const error = createGitHubHttpError(
+        `GitHub-asset ${name} uploaden`,
+        request.status || 0,
+        "Upload afgebroken.",
+      );
+      reject(error);
     });
-    request.send(posterFile);
+    request.send(file);
   });
+}
+
+function shouldRetryGitHubUpload(error) {
+  return error.status === 0 || error.status === 408 || error.status === 429 ||
+    error.status >= 500;
+}
+
+function retryDelay(error, attempt) {
+  const retryAfterSeconds = Number(error.retryAfter);
+  if (Number.isFinite(retryAfterSeconds) && retryAfterSeconds > 0) {
+    return Math.min(retryAfterSeconds * 1000, 30_000);
+  }
+  return Math.min(1000 * (2 ** (attempt - 1)), 8000);
+}
+
+async function uploadGitHubAsset(
+  token,
+  release,
+  file,
+  name,
+  contentType,
+  onProgress,
+) {
+  const maxAttempts = 4;
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      return await uploadGitHubAssetAttempt(
+        token,
+        release,
+        file,
+        name,
+        contentType,
+        onProgress,
+      );
+    } catch (error) {
+      if (!shouldRetryGitHubUpload(error) && error.status !== 422) throw error;
+      const uploadedAsset = await getUploadedGitHubAsset(
+        token,
+        release.id,
+        name,
+      );
+      if (uploadedAsset) {
+        if (uploadedAsset.size !== file.size) {
+          throw new Error(
+            `GitHub heeft een onvolledige asset ${name} opgeslagen; de upload wordt afgebroken.`,
+          );
+        }
+        return uploadedAsset;
+      }
+      if (error.status === 422 || attempt === maxAttempts) throw error;
+      setVideoUploadStatus(
+        `Verbinding tijdelijk onderbroken; upload opnieuw proberen (${attempt + 1}/${maxAttempts})...`,
+      );
+      await new Promise((resolve) =>
+        window.setTimeout(resolve, retryDelay(error, attempt))
+      );
+    }
+  }
+  throw new Error(`GitHub-asset ${name} uploaden is mislukt.`);
+}
+
+async function deleteGitHubRelease(token, release) {
+  const cleanupErrors = [];
+  const cleanupRequests = [
+    () =>
+      githubApiRequest(
+        token,
+        `${githubRepositoryPath}/releases/${release.id}`,
+        { method: "DELETE", action: "Mislukte GitHub Release verwijderen" },
+      ),
+    () =>
+      githubApiRequest(
+        token,
+        `${githubRepositoryPath}/git/refs/tags/${encodeURIComponent(release.tag_name)}`,
+        { method: "DELETE", action: "GitHub-tag van mislukte Release verwijderen" },
+      ),
+  ];
+  for (const cleanupRequest of cleanupRequests) {
+    try {
+      await cleanupRequest();
+    } catch (error) {
+      if (error.status !== 404) cleanupErrors.push(error);
+    }
+  }
+  if (cleanupErrors.length) {
+    const error = new Error(
+      cleanupErrors.map((cleanupError) => cleanupError.message).join("; "),
+    );
+    error.status = cleanupErrors[0].status;
+    throw error;
+  }
 }
 
 function refreshSeriesChoiceOptions() {
@@ -964,6 +1327,8 @@ function setVideoUploadBusy(isBusy) {
   submitAddVideoButton.disabled = isBusy;
   cancelAddVideoButton.disabled = isBusy;
   signOutButton.disabled = isBusy;
+  githubTokenSave.disabled = isBusy;
+  githubTokenInput.disabled = isBusy;
   newVideoTitle.disabled = isBusy;
   newVideoDescription.disabled = isBusy;
   newVideoAgeRating.disabled = isBusy;
@@ -1127,126 +1492,157 @@ addVideoForm.addEventListener("submit", async (event) => {
     setVideoUploadStatus("De Supabase-verbinding is niet ingesteld.", true);
     return;
   }
-
-  const { data: sessionData, error: sessionError } =
-    await supabaseClient.auth.getSession();
-  if (sessionError || !sessionData.session?.access_token) {
-    setVideoUploadStatus(
-      `Je inlogsessie kon niet worden gecontroleerd: ${sessionError?.message || "log opnieuw in."}`,
-      true,
-    );
+  let githubToken;
+  try {
+    githubToken = getGitHubUploadToken();
+  } catch (error) {
+    setVideoUploadStatus(error.message, true);
     return;
   }
 
-  const functionUrl = `${configuredUrl.replace(/\/+$/, "")}/functions/v1/create-github-release`;
-  const request = new XMLHttpRequest();
   setVideoUploadBusy(true);
   videoUploadProgress.hidden = false;
   videoUploadProgress.value = 0;
-  setVideoUploadStatus("GitHub Release voorbereiden...");
-
+  const tagBase = title
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40)
+    .replace(/-+$/g, "") || "video";
+  const tag = `${tagBase}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  let release = null;
+  let newSeriesId = null;
+  let videoStored = false;
   try {
-    const { data: releaseData, error: releaseError } =
-      await supabaseClient.functions.invoke("create-github-release", {
-        body: {
-          title,
-          description,
-          age_rating: ageRating,
-          media_type: mediaType,
-          series_id:
-            mediaType === "episode" && seriesChoice !== "__new__"
-              ? seriesChoice
-              : null,
-          series_title:
-            mediaType === "episode" && seriesChoice === "__new__"
-              ? seriesTitle
-              : null,
-          series_description:
-            mediaType === "episode" && seriesChoice === "__new__"
-              ? seriesDescription
-              : "",
-          season_number: mediaType === "episode" ? seasonNumber : null,
-          episode_number: mediaType === "episode" ? episodeNumber : null,
-        },
-      });
-    if (releaseError || !releaseData?.upload_session_id) {
-      throw new Error(
-        releaseData?.error ||
-          releaseError?.message ||
-          "De GitHub Release-upload kon niet worden voorbereid.",
-      );
-    }
-
-    if (posterFile && posterContentType) {
-      setVideoUploadStatus("Poster uploaden...");
-      await uploadPosterAsset(
-        functionUrl,
-        releaseData.upload_session_id,
-        sessionData.session.access_token,
-        posterFile,
-        posterContentType,
-      );
-    }
-
-    const uploadUrl = new URL(functionUrl);
-    uploadUrl.searchParams.set(
-      "upload_session_id",
-      releaseData.upload_session_id,
-    );
-    const result = await new Promise((resolve, reject) => {
-      request.open("POST", uploadUrl.toString());
-      request.responseType = "json";
-      request.setRequestHeader(
-        "Authorization",
-        `Bearer ${sessionData.session.access_token}`,
-      );
-      request.setRequestHeader("apikey", configuredKey);
-      request.setRequestHeader("Content-Type", "video/mp4");
-      request.upload.addEventListener("progress", (uploadEvent) => {
-        if (!uploadEvent.lengthComputable) return;
-        const percentage = Math.round(
-          (uploadEvent.loaded / uploadEvent.total) * 100,
-        );
+    setVideoUploadStatus("GitHub Release rechtstreeks aanmaken...");
+    release = await createGitHubRelease(githubToken, title, description, tag);
+    const videoAssetName = `${tag}.mp4`;
+    const videoAsset = await uploadGitHubAsset(
+      githubToken,
+      release,
+      file,
+      videoAssetName,
+      "video/mp4",
+      (percentage) => {
         videoUploadProgress.value = percentage;
-        setVideoUploadStatus(
-          `Uploaden naar GitHub Releases... ${percentage}%`,
-        );
-      });
-      request.addEventListener("load", () => {
-        if (request.status < 200 || request.status >= 300) {
-          reject(
-            new Error(
-              request.response?.error ||
-                `Upload mislukt (HTTP ${request.status}).`,
-            ),
-          );
-          return;
-        }
-        resolve(request.response);
-      });
-      request.addEventListener("error", () => {
-        reject(new Error("Verbinding verbroken tijdens het uploaden."));
-      });
-      request.addEventListener("abort", () => {
-        reject(new Error("De upload is afgebroken."));
-      });
-      request.send(file);
-    });
-
-    if (!result?.video) {
-      throw new Error(
-        "De upload is voltooid, maar de server heeft de video niet in Supabase geregistreerd.",
+        setVideoUploadStatus(`Rechtstreeks naar GitHub uploaden... ${percentage}%`);
+      },
+    );
+    const videoUrl = new URL(videoAsset.browser_download_url);
+    if (
+      videoUrl.origin !== "https://github.com" ||
+      videoUrl.pathname !==
+        `/henkje23/video-s/releases/download/${tag}/${videoAssetName}`
+    ) {
+      throw createGitHubHttpError(
+        "GitHub-download-URL valideren",
+        200,
+        videoAsset.browser_download_url,
       );
     }
-    if (result.video.series_id && result.video.series_title) {
-      videoSeriesById.set(result.video.series_id, {
-        id: result.video.series_id,
-        title: result.video.series_title,
-        description: result.video.series_description || "",
-        poster_url: result.video.series_poster_url || null,
+
+    let posterUrl = null;
+    if (posterFile && posterContentType) {
+      const isSeriesPoster =
+        mediaType === "episode" && seriesChoice === "__new__";
+      const posterName = `${tag}.${posterMimeTypes[posterContentType]}`;
+      setVideoUploadStatus("Poster rechtstreeks naar GitHub uploaden...");
+      const posterAsset = await uploadGitHubAsset(
+        githubToken,
+        release,
+        posterFile,
+        posterName,
+        posterContentType,
+        (percentage) => {
+          videoUploadProgress.value = percentage;
+          setVideoUploadStatus(
+            `${isSeriesPoster ? "Serieafbeelding" : "Poster"} naar GitHub uploaden... ${percentage}%`,
+          );
+        },
+      );
+      const posterDownloadUrl = new URL(posterAsset.browser_download_url);
+      if (
+        posterDownloadUrl.origin !== "https://github.com" ||
+        posterDownloadUrl.pathname !==
+          `/henkje23/video-s/releases/download/${tag}/${posterName}`
+      ) {
+        throw createGitHubHttpError(
+          "GitHub-poster-URL valideren",
+          200,
+          posterAsset.browser_download_url,
+        );
+      }
+      posterUrl = posterAsset.browser_download_url;
+    }
+
+    setVideoUploadStatus("GitHub Release publiceren...");
+    release = await publishGitHubRelease(githubToken, release);
+
+    const displayName = (
+      currentUser.user_metadata?.display_name ||
+      currentUser.email?.split("@")[0] ||
+      "Beheerder"
+    ).slice(0, 40).trim() || "Beheerder";
+    let seriesId = mediaType === "episode" && seriesChoice !== "__new__"
+      ? seriesChoice
+      : null;
+    if (mediaType === "episode" && seriesChoice === "__new__") {
+      const { data: series, error: seriesError } = await supabaseClient
+        .from("video_series")
+        .insert({
+          title: seriesTitle,
+          description: seriesDescription,
+          poster_url: posterUrl,
+          user_id: currentUser.id,
+          author_name: displayName,
+        })
+        .select("id, title, description, poster_url")
+        .single();
+      if (seriesError) {
+        const error = new Error(`Seriegegevens opslaan is mislukt: ${seriesError.message}`);
+        error.status = seriesError.status || 0;
+        throw error;
+      }
+      newSeriesId = series.id;
+      seriesId = series.id;
+      videoSeriesById.set(series.id, {
+        id: series.id,
+        title: series.title,
+        description: series.description,
+        poster_url: series.poster_url,
       });
     }
-    renderUploadedVideo(result.video);
+
+    setVideoUploadStatus("Videogegevens in Supabase opslaan...");
+    const { data: videoRecord, error: videoError } = await supabaseClient
+      .from("videos")
+      .insert({
+        title,
+        description,
+        age_rating: ageRating,
+        video_url: videoAsset.browser_download_url,
+        poster_url: posterUrl,
+        type: "video",
+        media_type: mediaType,
+        series_id: seriesId,
+        season_number: mediaType === "episode" ? seasonNumber : null,
+        episode_number: mediaType === "episode" ? episodeNumber : null,
+        user_id: currentUser.id,
+        author_name: displayName,
+      })
+      .select(
+        "id, title, description, age_rating, video_url, poster_url, type, media_type, series_id, season_number, episode_number, author_name, user_id",
+      )
+      .single();
+    if (videoError) {
+      const error = new Error(`Videogegevens opslaan is mislukt: ${videoError.message}`);
+      error.status = videoError.status || 0;
+      throw error;
+    }
+    videoStored = true;
+    renderUploadedVideo(videoRecord);
     refreshSeriesChoiceOptions();
     renderCatalog();
     addVideoForm.reset();
@@ -1258,10 +1654,65 @@ addVideoForm.addEventListener("submit", async (event) => {
         : "Film toegevoegd aan je aanbod.",
     );
   } catch (error) {
-    setVideoUploadStatus(
-      error.message || "De video kon niet worden toegevoegd.",
-      true,
+    console.error(
+      `Video upload failed (HTTP status ${Number.isInteger(error.status) ? error.status : 0}):`,
+      error,
     );
+    if (!videoStored) {
+      const cleanupErrors = [];
+      if (
+        !release &&
+        (error.status === 0 ||
+          error.status === undefined ||
+          error.status === 422 ||
+          error.status >= 500)
+      ) {
+        try {
+          release = await findGitHubReleaseByTag(githubToken, tag);
+        } catch (releaseLookupError) {
+          console.error(
+            `Onbekende GitHub Release opsporen mislukt (HTTP status ${Number.isInteger(releaseLookupError.status) ? releaseLookupError.status : 0}):`,
+            releaseLookupError,
+          );
+          cleanupErrors.push(releaseLookupError.message);
+        }
+      }
+      if (newSeriesId) {
+        const { error: seriesCleanupError } = await supabaseClient
+          .from("video_series")
+          .delete()
+          .eq("id", newSeriesId)
+          .eq("user_id", currentUser.id);
+        if (seriesCleanupError) {
+          console.error(
+            `Nieuwe seriegegevens opruimen mislukt (HTTP status ${seriesCleanupError.status || 0}):`,
+            seriesCleanupError,
+          );
+          cleanupErrors.push(seriesCleanupError.message);
+        }
+        videoSeriesById.delete(newSeriesId);
+      }
+      if (release) {
+        try {
+          await deleteGitHubRelease(githubToken, release);
+        } catch (cleanupError) {
+          console.error(
+            `Mislukte GitHub Release opruimen mislukt (HTTP status ${Number.isInteger(cleanupError.status) ? cleanupError.status : 0}):`,
+            cleanupError,
+          );
+          cleanupErrors.push(cleanupError.message);
+        }
+      }
+      const cleanupMessage = cleanupErrors.length
+        ? ` Opruimen is ook mislukt: ${cleanupErrors.join("; ")}`
+        : "";
+      setVideoUploadStatus(
+        `${error.message || "De video kon niet worden toegevoegd."}${cleanupMessage}`,
+        true,
+      );
+    } else {
+      setVideoUploadStatus(error.message || "De video kon niet worden toegevoegd.", true);
+    }
   } finally {
     setVideoUploadBusy(false);
   }
@@ -1342,10 +1793,6 @@ function renderUploadedVideo(record) {
     return;
   }
   renderedUploadedVideoIds.add(item.id);
-  availabilityCache.set(item.id, {
-    available: true,
-    expiresAt: Date.now() + 5 * 60 * 1000,
-  });
 
   if (
     item.media_type === "episode" &&
@@ -1861,80 +2308,6 @@ function playCurrentDetailVideo() {
   });
 }
 
-function getVideoAvailabilityBatchUrl(videoIds) {
-  const availabilityUrl = new URL(
-    `${configuredUrl.replace(/\/+$/, "")}/functions/v1/create-github-release`,
-  );
-  availabilityUrl.searchParams.set("availability", videoIds.join(","));
-  return availabilityUrl.toString();
-}
-
-async function filterVideosByAvailability(videos) {
-  const availableVideos = [];
-  let availabilityCheckFailed = false;
-  const cacheDurationMs = 5 * 60 * 1000;
-  const pendingVideos = [];
-
-  for (const video of videos) {
-    const cached = availabilityCache.get(video.id);
-    if (cached && cached.expiresAt > Date.now()) {
-      if (cached.available) availableVideos.push(video);
-      if (cached.checkFailed) availabilityCheckFailed = true;
-    } else {
-      pendingVideos.push(video);
-    }
-  }
-
-  const batchSize = 50;
-  for (let index = 0; index < pendingVideos.length; index += batchSize) {
-    const batch = pendingVideos.slice(index, index + batchSize);
-    try {
-      const response = await fetch(
-        getVideoAvailabilityBatchUrl(batch.map((video) => video.id)),
-        { cache: "no-store" },
-      );
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const payload = await response.json();
-      if (!payload.results || typeof payload.results !== "object") {
-        throw new Error("Onverwacht antwoord van de beschikbaarheidsservice.");
-      }
-      const batchResults = batch.map((video) => {
-        const result = payload.results?.[video.id];
-        const checkFailed =
-          !result || typeof result.available !== "boolean" ||
-          result.checkFailed === true;
-        const available = checkFailed || result.available;
-        availabilityCache.set(video.id, {
-          available,
-          checkFailed,
-          expiresAt: Date.now() + (checkFailed ? 30_000 : cacheDurationMs),
-        });
-        return { video, available, checkFailed };
-      });
-      for (const result of batchResults) {
-        if (result.available) availableVideos.push(result.video);
-        if (result.checkFailed) availabilityCheckFailed = true;
-      }
-    } catch (error) {
-      console.warn("Beschikbaarheid van video's controleren is mislukt.", error);
-      availabilityCheckFailed = true;
-      for (const video of batch) {
-        availabilityCache.set(video.id, {
-          available: true,
-          checkFailed: true,
-          expiresAt: Date.now() + 30_000,
-        });
-        availableVideos.push(video);
-      }
-    }
-  }
-  return { videos: availableVideos, availabilityCheckFailed };
-}
-
-async function filterAvailableVideos(videos) {
-  return filterVideosByAvailability(videos);
-}
-
 async function loadUploadedVideos() {
   return loadVideoCatalogForCurrentAccount();
 }
@@ -2005,19 +2378,12 @@ async function fetchUploadedVideos(userId) {
       poster_url: series.poster_url,
     });
   }
-  const availability = await filterAvailableVideos(videosResult.data);
   if (currentUser?.id !== userId) return false;
-  await loadPersonalVideoData(availability.videos);
+  await loadPersonalVideoData(videosResult.data);
   if (currentUser?.id !== userId) return false;
-  for (const record of availability.videos) renderUploadedVideo(record);
+  for (const record of videosResult.data) renderUploadedVideo(record);
   renderWatchlist();
   renderPageRoute();
-  if (availability.availabilityCheckFailed) {
-    setAccountStatus(
-      "Niet alle video's konden op GitHub gecontroleerd worden; die blijven voorlopig zichtbaar.",
-      true,
-    );
-  }
   return true;
 }
 
@@ -2038,16 +2404,8 @@ async function fetchPublicVideos() {
     return false;
   }
   if (currentUser) return false;
-  const availability = await filterVideosByAvailability(data);
-  if (currentUser) return false;
-  for (const record of availability.videos) renderUploadedVideo(record);
+  for (const record of data) renderUploadedVideo(record);
   renderPageRoute();
-  if (availability.availabilityCheckFailed) {
-    setAccountStatus(
-      "Niet alle video's konden op GitHub gecontroleerd worden; die blijven voorlopig zichtbaar.",
-      true,
-    );
-  }
   return true;
 }
 

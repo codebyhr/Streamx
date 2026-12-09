@@ -578,6 +578,22 @@ main {
   color: #fff;
 }
 
+.github-token-save-label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #d3cad9;
+  font-size: 0.9rem;
+}
+
+.recovery-panel .github-token-save-label input {
+  width: 18px;
+  min-width: 18px;
+  min-height: 18px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
 .video-search input:focus,
 .account-fields input:focus,
 .recovery-panel input:focus {

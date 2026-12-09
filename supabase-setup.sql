@@ -153,8 +153,26 @@ create policy "Authenticated users can read video series"
   on public.video_series for select to authenticated
   using (true);
 
+drop policy if exists "Streamx uploader can add own series"
+  on public.video_series;
+create policy "Streamx uploader can add own series"
+  on public.video_series for insert to authenticated
+  with check (
+    lower(coalesce(auth.jwt() ->> 'email', '')) = 'hendrikbrouns2@hotmail.com'
+    and user_id = auth.uid()
+  );
+
+drop policy if exists "Streamx uploader can remove own series"
+  on public.video_series;
+create policy "Streamx uploader can remove own series"
+  on public.video_series for delete to authenticated
+  using (
+    lower(coalesce(auth.jwt() ->> 'email', '')) = 'hendrikbrouns2@hotmail.com'
+    and user_id = auth.uid()
+  );
+
 revoke all on public.video_series from public, anon, authenticated;
-grant select on public.video_series to authenticated;
+grant select, insert, delete on public.video_series to authenticated;
 grant all on public.video_series to service_role;
 
 create table if not exists public.videos (
@@ -278,9 +296,16 @@ create policy "Authenticated users can read videos"
 
 drop policy if exists "Users can add their own videos" on public.videos;
 drop policy if exists "Users can remove their own videos" on public.videos;
+drop policy if exists "Streamx uploader can add own videos" on public.videos;
+create policy "Streamx uploader can add own videos"
+  on public.videos for insert to authenticated
+  with check (
+    lower(coalesce(auth.jwt() ->> 'email', '')) = 'hendrikbrouns2@hotmail.com'
+    and user_id = auth.uid()
+  );
 
 revoke all on public.videos from anon, authenticated;
-grant select on public.videos to authenticated;
+grant select, insert on public.videos to authenticated;
 
 create or replace view public.video_catalog as
 select
