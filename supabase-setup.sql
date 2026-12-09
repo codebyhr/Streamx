@@ -138,6 +138,10 @@ create table if not exists public.video_series (
     poster_url is null or
     poster_url ~* '^https://github[.]com/[^/]+/[^/]+/releases/download/[^/]+/[^/?]+[.](jpg|png|webp)([?].*)?$'
   ),
+  backdrop_url text check (
+    backdrop_url is null or
+    backdrop_url ~* '^https://github[.]com/[^/]+/[^/]+/releases/download/[^/]+/[^/?]+[.](jpg|png|webp)([?].*)?$'
+  ),
   user_id uuid not null references auth.users (id) on delete cascade,
   author_name text not null
     check (char_length(btrim(author_name)) between 1 and 40),
@@ -162,6 +166,19 @@ create policy "Streamx uploader can add own series"
     and user_id = auth.uid()
   );
 
+drop policy if exists "Streamx uploader can update own series"
+  on public.video_series;
+create policy "Streamx uploader can update own series"
+  on public.video_series for update to authenticated
+  using (
+    lower(coalesce(auth.jwt() ->> 'email', '')) = 'hendrikbrouns2@hotmail.com'
+    and user_id = auth.uid()
+  )
+  with check (
+    lower(coalesce(auth.jwt() ->> 'email', '')) = 'hendrikbrouns2@hotmail.com'
+    and user_id = auth.uid()
+  );
+
 drop policy if exists "Streamx uploader can remove own series"
   on public.video_series;
 create policy "Streamx uploader can remove own series"
@@ -173,6 +190,7 @@ create policy "Streamx uploader can remove own series"
 
 revoke all on public.video_series from public, anon, authenticated;
 grant select, insert, delete on public.video_series to authenticated;
+grant update (backdrop_url) on public.video_series to authenticated;
 grant all on public.video_series to service_role;
 
 create table if not exists public.videos (
@@ -186,6 +204,10 @@ create table if not exists public.videos (
   poster_url text check (
     poster_url is null or
     poster_url ~* '^https://github[.]com/[^/]+/[^/]+/releases/download/[^/]+/[^/?]+[.](jpg|png|webp)([?].*)?$'
+  ),
+  backdrop_url text check (
+    backdrop_url is null or
+    backdrop_url ~* '^https://github[.]com/[^/]+/[^/]+/releases/download/[^/]+/[^/?]+[.](jpg|png|webp)([?].*)?$'
   ),
   type text not null check (type = 'video'),
   media_type text not null default 'film'
@@ -210,6 +232,18 @@ create table if not exists public.videos (
 
 alter table public.videos
   add column if not exists poster_url text;
+
+alter table public.videos
+  add column if not exists backdrop_url text check (
+    backdrop_url is null or
+    backdrop_url ~* '^https://github[.]com/[^/]+/[^/]+/releases/download/[^/]+/[^/?]+[.](jpg|png|webp)([?].*)?$'
+  );
+
+alter table public.video_series
+  add column if not exists backdrop_url text check (
+    backdrop_url is null or
+    backdrop_url ~* '^https://github[.]com/[^/]+/[^/]+/releases/download/[^/]+/[^/?]+[.](jpg|png|webp)([?].*)?$'
+  );
 
 alter table public.videos
   add column if not exists media_type text not null default 'film';
@@ -324,7 +358,9 @@ select
   video_series.title as series_title,
   video_series.description as series_description,
   video_series.poster_url as series_poster_url,
-  public.videos.video_url
+  public.videos.video_url,
+  public.videos.backdrop_url,
+  video_series.backdrop_url as series_backdrop_url
 from public.videos
 left join public.video_series on video_series.id = public.videos.series_id
 where public.videos.type = 'video';

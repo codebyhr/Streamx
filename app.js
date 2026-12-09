@@ -57,11 +57,14 @@ const newVideoDescriptionLabel = document.querySelector(
 const newVideoAgeRating = document.querySelector("#new-video-age-rating");
 const newVideoUrl = document.querySelector("#new-video-url");
 const newVideoPosterUrl = document.querySelector("#new-video-poster-url");
+const newVideoBackdropUrl = document.querySelector("#new-video-backdrop-url");
+const filmBackdropField = document.querySelector("#film-backdrop-field");
 const newVideoPosterLabel = document.querySelector("#new-video-poster-label");
 const newVideoPosterHelp = document.querySelector("#new-video-poster-help");
 const newContentType = document.querySelector("#new-content-type");
 const seriesUploadFields = document.querySelector("#series-upload-fields");
 const newSeriesChoice = document.querySelector("#new-series-choice");
+const newSeriesBackdropUrl = document.querySelector("#new-series-backdrop-url");
 const newSeriesMetadata = document.querySelector("#new-series-metadata");
 const newSeriesTitle = document.querySelector("#new-series-title");
 const newSeriesDescription = document.querySelector("#new-series-description");
@@ -891,6 +894,7 @@ function updateUploadTypeFields() {
   const isEpisode = newContentType.value === "episode";
   const isNewSeries = isEpisode && newSeriesChoice.value === "__new__";
   seriesUploadFields.hidden = !isEpisode;
+  filmBackdropField.hidden = isEpisode;
   newSeriesMetadata.hidden = !isNewSeries;
   episodeNumberFields.hidden = !isEpisode;
   newSeriesChoice.required = isEpisode;
@@ -925,8 +929,10 @@ function setVideoSaveBusy(isBusy) {
   newVideoAgeRating.disabled = isBusy;
   newVideoUrl.disabled = isBusy;
   newVideoPosterUrl.disabled = isBusy;
+  newVideoBackdropUrl.disabled = isBusy;
   newContentType.disabled = isBusy;
   newSeriesChoice.disabled = isBusy;
+  newSeriesBackdropUrl.disabled = isBusy;
   newSeriesTitle.disabled = isBusy;
   newSeriesDescription.disabled = isBusy;
   newSeasonNumber.disabled = isBusy;
@@ -960,6 +966,8 @@ addVideoForm.addEventListener("submit", async (event) => {
   const ageRating = newVideoAgeRating.value;
   const videoUrl = newVideoUrl.value.trim();
   const posterUrl = newVideoPosterUrl.value.trim() || null;
+  const backdropUrl = newVideoBackdropUrl.value.trim() || null;
+  const seriesBackdropUrl = newSeriesBackdropUrl.value.trim() || null;
   const mediaType = newContentType.value;
   const seriesChoice = newSeriesChoice.value;
   const seriesTitle = newSeriesTitle.value.trim();
@@ -1037,6 +1045,26 @@ addVideoForm.addEventListener("submit", async (event) => {
     );
     return;
   }
+  if (
+    backdropUrl &&
+    !isPublicGitHubReleaseAssetUrl(backdropUrl, "jpg|png|webp")
+  ) {
+    setVideoSaveStatus(
+      "De brede afbeeldingslink moet een directe HTTPS-link naar een JPG-, PNG- of WebP-bestand in een publieke GitHub Release zijn.",
+      true,
+    );
+    return;
+  }
+  if (
+    seriesBackdropUrl &&
+    !isPublicGitHubReleaseAssetUrl(seriesBackdropUrl, "jpg|png|webp")
+  ) {
+    setVideoSaveStatus(
+      "De serieafbeeldingslink moet een directe HTTPS-link naar een JPG-, PNG- of WebP-bestand in een publieke GitHub Release zijn.",
+      true,
+    );
+    return;
+  }
   if (!supabaseClient) {
     setVideoSaveStatus("De Supabase-verbinding is niet ingesteld.", true);
     return;
@@ -1061,10 +1089,11 @@ addVideoForm.addEventListener("submit", async (event) => {
           title: seriesTitle,
           description: seriesDescription,
           poster_url: posterUrl,
+          backdrop_url: seriesBackdropUrl,
           user_id: currentUser.id,
           author_name: displayName,
         })
-        .select("id, title, description, poster_url")
+        .select("id, title, description, poster_url, backdrop_url")
         .single();
       if (seriesError) {
         const error = new Error(
@@ -1080,6 +1109,30 @@ addVideoForm.addEventListener("submit", async (event) => {
         title: series.title,
         description: series.description,
         poster_url: series.poster_url,
+        backdrop_url: series.backdrop_url,
+      });
+    } else if (mediaType === "episode" && seriesBackdropUrl) {
+      setVideoSaveStatus("Serieafbeelding opslaan...");
+      const { data: series, error: seriesError } = await supabaseClient
+        .from("video_series")
+        .update({ backdrop_url: seriesBackdropUrl })
+        .eq("id", seriesChoice)
+        .eq("user_id", currentUser.id)
+        .select("id, title, description, poster_url, backdrop_url")
+        .single();
+      if (seriesError) {
+        const error = new Error(
+          `Serieafbeelding opslaan is mislukt: ${seriesError.message}`,
+        );
+        error.status = seriesError.status || 0;
+        throw error;
+      }
+      videoSeriesById.set(series.id, {
+        id: series.id,
+        title: series.title,
+        description: series.description,
+        poster_url: series.poster_url,
+        backdrop_url: series.backdrop_url,
       });
     }
 
@@ -1092,6 +1145,7 @@ addVideoForm.addEventListener("submit", async (event) => {
         age_rating: ageRating,
         video_url: videoUrl,
         poster_url: posterUrl,
+        backdrop_url: mediaType === "film" ? backdropUrl : null,
         type: "video",
         media_type: mediaType,
         series_id: seriesId,
@@ -1101,7 +1155,7 @@ addVideoForm.addEventListener("submit", async (event) => {
         author_name: displayName,
       })
       .select(
-        "id, title, description, age_rating, video_url, poster_url, type, media_type, series_id, season_number, episode_number, author_name, user_id",
+        "id, title, description, age_rating, video_url, poster_url, backdrop_url, type, media_type, series_id, season_number, episode_number, author_name, user_id",
       )
       .single();
     if (videoError) {
@@ -1218,8 +1272,12 @@ function renderUploadedVideo(record) {
     series_poster_url: record.series_poster_url ||
       series?.poster_url ||
       null,
+    series_backdrop_url: record.series_backdrop_url ||
+      series?.backdrop_url ||
+      null,
     season_number: record.season_number || null,
     episode_number: record.episode_number || null,
+    backdrop_url: record.backdrop_url || null,
     video_url:
       currentUser && typeof record.video_url === "string"
         ? record.video_url
@@ -1253,6 +1311,7 @@ function renderUploadedVideo(record) {
       title: item.series_title,
       description: item.series_description,
       poster_url: item.series_poster_url,
+      backdrop_url: item.series_backdrop_url,
       age_rating: item.age_rating,
     });
   }
@@ -1346,6 +1405,8 @@ function getSeriesCatalog() {
         title: savedSeries?.title || video.series_title,
         description: savedSeries?.description || video.series_description,
         poster_url: savedSeries?.poster_url || video.series_poster_url,
+        backdrop_url: savedSeries?.backdrop_url ||
+          video.series_backdrop_url,
         age_rating: video.age_rating,
         episodes: [],
       };
@@ -1500,9 +1561,12 @@ function renderVideoDetail(item) {
   videoDetailDescription.textContent =
     item.description || "Voor deze video is nog geen beschrijving toegevoegd.";
   videoDetailWatchlistButton.hidden = !currentUser;
-  const posterUrl = item.poster_url || item.series_poster_url;
-  if (posterUrl) {
-    videoDetailPoster.src = posterUrl;
+  const backdropUrl = item.backdrop_url ||
+    (item.media_type === "episode" ? item.series_backdrop_url : null) ||
+    item.poster_url ||
+    item.series_poster_url;
+  if (backdropUrl) {
+    videoDetailPoster.src = backdropUrl;
     videoDetailPoster.hidden = false;
   } else {
     videoDetailPoster.removeAttribute("src");
@@ -1560,8 +1624,9 @@ function renderSeriesDetail(series) {
   seriesDetailBack.href = "#series";
   seriesDetailDescription.textContent =
     series.description || "Bekijk alle seizoenen en afleveringen van deze serie.";
-  if (series.poster_url) {
-    seriesDetailPoster.src = series.poster_url;
+  const backdropUrl = series.backdrop_url || series.poster_url;
+  if (backdropUrl) {
+    seriesDetailPoster.src = backdropUrl;
     seriesDetailPoster.hidden = false;
   } else {
     seriesDetailPoster.removeAttribute("src");
@@ -1801,12 +1866,12 @@ async function fetchUploadedVideos(userId) {
     supabaseClient
       .from("videos")
       .select(
-        "id, title, description, age_rating, video_url, poster_url, type, media_type, series_id, season_number, episode_number, author_name, user_id",
+        "id, title, description, age_rating, video_url, poster_url, backdrop_url, type, media_type, series_id, season_number, episode_number, author_name, user_id",
       )
       .order("created_at", { ascending: true }),
     supabaseClient
       .from("video_series")
-      .select("id, title, description, poster_url")
+      .select("id, title, description, poster_url, backdrop_url")
       .order("created_at", { ascending: true }),
   ]);
   if (videosResult.error) {
@@ -1825,6 +1890,7 @@ async function fetchUploadedVideos(userId) {
       title: series.title,
       description: series.description,
       poster_url: series.poster_url,
+      backdrop_url: series.backdrop_url,
     });
   }
   if (currentUser?.id !== userId) return false;
@@ -1853,7 +1919,7 @@ async function fetchPublicVideos() {
   const { data, error } = await supabaseClient
     .from("video_catalog")
     .select(
-      "id, title, description, age_rating, poster_url, type, author_name, created_at, media_type, series_id, season_number, episode_number, series_title, series_description, series_poster_url, video_url",
+      "id, title, description, age_rating, poster_url, type, author_name, created_at, media_type, series_id, season_number, episode_number, series_title, series_description, series_poster_url, video_url, backdrop_url, series_backdrop_url",
     )
     .order("created_at", { ascending: true });
   if (error) {
@@ -1978,8 +2044,8 @@ function parseGitHubReleaseVideoUrl(videoUrl) {
     });
     if (
       segments.length !== 7 ||
-      segments[1] !== "henkje23" ||
-      !["video-s", "viddo"].includes(segments[2]) ||
+      !segments[1] ||
+      !segments[2] ||
       segments[3] !== "releases" ||
       segments[4] !== "download" ||
       !segments[5] ||
