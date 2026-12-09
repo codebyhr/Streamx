@@ -88,24 +88,6 @@
                 Uitloggen
               </button>
             </div>
-            <section id="github-upload-settings" class="recovery-panel" hidden>
-              <strong>GitHub-uploadinstellingen</strong>
-              <label class="github-token-save-label" for="github-token-save">
-                <input id="github-token-save" type="checkbox" />
-                GitHub-token lokaal opslaan
-              </label>
-              <input
-                id="github-token-input"
-                type="password"
-                autocomplete="new-password"
-                placeholder="GitHub-token"
-                aria-label="GitHub-token"
-              />
-              <p id="github-token-status" class="upload-help">
-                Gebruik een token met schrijfrechten voor Releases in video-s.
-                De token wordt alleen in deze browser opgeslagen.
-              </p>
-            </section>
             <section
               id="recovery-code-result"
               class="recovery-panel"
@@ -379,7 +361,7 @@
             <p class="hero-kicker">Alleen voor beheer</p>
             <h2 id="add-video-title">Film of aflevering toevoegen</h2>
             <p>
-              Je MP4 wordt als asset bij een nieuwe GitHub Release geplaatst.
+              Plak de directe URL's. Streamx slaat alleen de links en gegevens op.
             </p>
           </div>
           <label for="new-content-type">Wat voeg je toe?</label>
@@ -477,42 +459,35 @@
             <option value="18">18+</option>
           </select>
           <p class="upload-help">Kies de aanbevolen minimumleeftijd.</p>
-          <label for="new-video-file">MP4-bestand</label>
+          <label for="new-video-url">Directe MP4-link (GitHub Release URL)</label>
           <input
-            id="new-video-file"
-            name="file"
-            type="file"
-            accept=".mp4,video/mp4"
+            id="new-video-url"
+            name="video_url"
+            type="url"
+            inputmode="url"
+            autocomplete="url"
+            placeholder="https://github.com/.../releases/download/.../video.mp4"
             required
           />
-          <p class="upload-help">MP4, maximaal 1 GB.</p>
           <div id="video-poster-field" class="upload-conditional-fields">
-            <label id="new-video-poster-label" for="new-video-poster">
-              Filmposter (optioneel)
+            <label id="new-video-poster-label" for="new-video-poster-url">
+              Poster-afbeelding URL (optioneel)
             </label>
             <input
-              id="new-video-poster"
-              name="poster"
-              type="file"
-              accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+              id="new-video-poster-url"
+              name="poster_url"
+              type="url"
+              inputmode="url"
+              autocomplete="url"
+              placeholder="https://github.com/.../releases/download/.../poster.jpg"
             />
             <p id="new-video-poster-help" class="upload-help">
-              JPG, PNG of WebP, maximaal 5 MB. Dit wordt de afbeelding op de
-              videotegel.
+              Plak een directe publieke JPG-, PNG- of WebP-link.
             </p>
           </div>
-          <img
-            id="poster-preview"
-            class="poster-preview"
-            alt="Voorbeeld van de gekozen poster"
-            hidden
-          />
-          <progress id="video-upload-progress" max="100" value="0" hidden>
-            0%
-          </progress>
           <p
-            id="video-upload-status"
-            class="video-upload-status"
+            id="video-save-status"
+            class="video-save-status"
             role="status"
             aria-live="polite"
           ></p>
@@ -525,7 +500,7 @@
               Annuleren
             </button>
             <button id="submit-add-video" class="primary-button" type="submit">
-              Uploaden
+              Toevoegen
             </button>
           </div>
         </form>
@@ -544,6 +519,6 @@
     </main>
     <script src="./supabase-config.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="./app.js?v=3.7" defer></script>
+    <script src="./app.js?v=3.8" defer></script>
   </body>
 </html>
