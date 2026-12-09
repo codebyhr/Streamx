@@ -12,7 +12,7 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" type="image/png" sizes="192x192" href="./icon-512.png" />
     <link rel="apple-touch-icon" href="./icon-512.png" />
-    <link rel="stylesheet" href="./streamx.css?v=2.7" />
+    <link rel="stylesheet" href="./streamx.css?v=2.8" />
   </head>
   <body>
     <header class="site-header">
@@ -37,14 +37,6 @@
           <span class="account-info-name" id="account-info-name"></span>
           <span class="account-info-email" id="account-info-email"></span>
         </div>
-        <button
-          id="install-app-button"
-          class="install-app-button"
-          type="button"
-          hidden
-        >
-          Installeren
-        </button>
         <details id="account-panel" class="account-panel">
           <summary id="account-summary">Inloggen</summary>
           <div class="account-content">
@@ -521,11 +513,19 @@
         </form>
       </dialog>
       <footer class="site-footer">
-        Streamx · Jouw kijkwereld, op jouw moment.
+        <button
+          id="install-app-button"
+          class="install-app-button"
+          type="button"
+          hidden
+        >
+          Installeer de app
+        </button>
+        <span>Streamx · Jouw kijkwereld, op jouw moment.</span>
       </footer>
     </main>
     <script src="./supabase-config.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="./app.js?v=3.4" defer></script>
+    <script src="./app.js?v=3.5" defer></script>
   </body>
 </html>

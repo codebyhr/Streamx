@@ -118,8 +118,12 @@ const renderedUploadedVideoIds = new Set();
 const watchlistVideoIds = new Set();
 const videoSeriesById = new Map();
 const catalogCards = [];
+const availabilityCache = new Map();
 const playbackSyncQueues = new Map();
 let catalogMode = "films";
+let catalogLoadPromise = null;
+let catalogLoadedFor = null;
+let catalogLoadedAt = 0;
 let installPromptEvent = null;
 
 function normalizeSearchText(value) {
@@ -774,6 +778,8 @@ function renderAccount(user) {
   watchlistNavLink.hidden = !user;
   videosPage.hidden = false;
   if (userChanged) {
+    catalogLoadedFor = null;
+    catalogLoadedAt = 0;
     videoDetailPage.hidden = true;
     seriesDetailPage.hidden = true;
     watchlistPage.hidden = true;
@@ -1336,6 +1342,10 @@ function renderUploadedVideo(record) {
     return;
   }
   renderedUploadedVideoIds.add(item.id);
+  availabilityCache.set(item.id, {
+    available: true,
+    expiresAt: Date.now() + 5 * 60 * 1000,
+  });
 
   if (
     item.media_type === "episode" &&
@@ -1814,7 +1824,7 @@ function playCurrentDetailVideo() {
   let player = videoDetailPlayer.querySelector(".video-player");
   if (!player) {
     const video = currentDetailVideo;
-    player = createVideoPlayer(video, getVideoPlaybackUrl(video.video_url));
+    player = createVideoPlayer(video, video.video_url);
     videoDetailPlayer.replaceChildren(player);
     const media = player.querySelector("video");
     const savedProgress = readPlaybackProgress(video.id);
@@ -1851,84 +1861,120 @@ function playCurrentDetailVideo() {
   });
 }
 
-function getVideoPlaybackUrl(videoUrl) {
-  const match =
-    /^https:\/\/github\.com\/henkje23\/(?:video-s|viddo)\/releases\/download\/([a-z0-9-]{1,70})\/\1\.mp4$/i.exec(
-      videoUrl,
-    );
-  if (!configuredUrl || !match) return videoUrl;
-
-  const streamUrl = new URL(
-    `${configuredUrl.replace(/\/+$/, "")}/functions/v1/create-github-release`,
-  );
-  streamUrl.searchParams.set("stream", match[1].toLowerCase());
-  return streamUrl.toString();
-}
-
-function getPublicVideoAvailabilityUrl(videoId) {
+function getVideoAvailabilityBatchUrl(videoIds) {
   const availabilityUrl = new URL(
     `${configuredUrl.replace(/\/+$/, "")}/functions/v1/create-github-release`,
   );
-  availabilityUrl.searchParams.set("availability", videoId);
+  availabilityUrl.searchParams.set("availability", videoIds.join(","));
   return availabilityUrl.toString();
 }
 
-async function filterVideosByAvailability(videos, getAvailabilityUrl) {
+async function filterVideosByAvailability(videos) {
   const availableVideos = [];
   let availabilityCheckFailed = false;
-  const batchSize = 6;
+  const cacheDurationMs = 5 * 60 * 1000;
+  const pendingVideos = [];
 
-  for (let index = 0; index < videos.length; index += batchSize) {
-    const batch = videos.slice(index, index + batchSize);
-    const results = await Promise.all(
-      batch.map(async (video) => {
-        const availabilityUrl = getAvailabilityUrl(video);
-        if (!availabilityUrl) {
-          return { video, available: true };
-        }
-        try {
-          const response = await fetch(availabilityUrl, {
-            method: "HEAD",
-            cache: "no-store",
-          });
-          if (
-            response.status === 404 &&
-            response.headers.get("X-Streamx-Video-Availability") === "missing"
-          ) {
-            return { video, available: false };
-          }
-          if (!response.ok) {
-            return { video, available: true, checkFailed: true };
-          }
-          return { video, available: true };
-        } catch (error) {
-          console.warn(
-            `Beschikbaarheid van "${video.title}" controleren is mislukt.`,
-            error,
-          );
-          return { video, available: true, checkFailed: true };
-        }
-      }),
-    );
+  for (const video of videos) {
+    const cached = availabilityCache.get(video.id);
+    if (cached && cached.expiresAt > Date.now()) {
+      if (cached.available) availableVideos.push(video);
+      if (cached.checkFailed) availabilityCheckFailed = true;
+    } else {
+      pendingVideos.push(video);
+    }
+  }
 
-    for (const result of results) {
-      if (result.available) availableVideos.push(result.video);
-      if (result.checkFailed) availabilityCheckFailed = true;
+  const batchSize = 50;
+  for (let index = 0; index < pendingVideos.length; index += batchSize) {
+    const batch = pendingVideos.slice(index, index + batchSize);
+    try {
+      const response = await fetch(
+        getVideoAvailabilityBatchUrl(batch.map((video) => video.id)),
+        { cache: "no-store" },
+      );
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const payload = await response.json();
+      if (!payload.results || typeof payload.results !== "object") {
+        throw new Error("Onverwacht antwoord van de beschikbaarheidsservice.");
+      }
+      const batchResults = batch.map((video) => {
+        const result = payload.results?.[video.id];
+        const checkFailed =
+          !result || typeof result.available !== "boolean" ||
+          result.checkFailed === true;
+        const available = checkFailed || result.available;
+        availabilityCache.set(video.id, {
+          available,
+          checkFailed,
+          expiresAt: Date.now() + (checkFailed ? 30_000 : cacheDurationMs),
+        });
+        return { video, available, checkFailed };
+      });
+      for (const result of batchResults) {
+        if (result.available) availableVideos.push(result.video);
+        if (result.checkFailed) availabilityCheckFailed = true;
+      }
+    } catch (error) {
+      console.warn("Beschikbaarheid van video's controleren is mislukt.", error);
+      availabilityCheckFailed = true;
+      for (const video of batch) {
+        availabilityCache.set(video.id, {
+          available: true,
+          checkFailed: true,
+          expiresAt: Date.now() + 30_000,
+        });
+        availableVideos.push(video);
+      }
     }
   }
   return { videos: availableVideos, availabilityCheckFailed };
 }
 
 async function filterAvailableVideos(videos) {
-  return filterVideosByAvailability(videos, (video) => {
-    const playbackUrl = getVideoPlaybackUrl(video.video_url);
-    return playbackUrl === video.video_url ? null : playbackUrl;
-  });
+  return filterVideosByAvailability(videos);
 }
 
 async function loadUploadedVideos() {
-  if (!supabaseClient || !currentUser) return;
-  const userId = currentUser.id;
+  return loadVideoCatalogForCurrentAccount();
+}
+
+async function loadVideoCatalogForCurrentAccount() {
+  if (!supabaseClient) return;
+  const userId = currentUser?.id || "public";
+  if (
+    catalogLoadPromise &&
+    catalogLoadedFor !== userId
+  ) {
+    await catalogLoadPromise;
+  }
+  if (catalogLoadPromise) return catalogLoadPromise;
+  if (
+    catalogLoadedFor === userId &&
+    Date.now() - catalogLoadedAt < 30_000
+  ) {
+    return;
+  }
+
+  const loadPromise = userId === "public"
+    ? fetchPublicVideos()
+    : fetchUploadedVideos(userId);
+  catalogLoadPromise = loadPromise;
+  catalogLoadedFor = userId;
+  try {
+    const loaded = await loadPromise;
+    if (loaded && (currentUser?.id || "public") === userId) {
+      catalogLoadedAt = Date.now();
+    }
+  } finally {
+    if (catalogLoadPromise === loadPromise) {
+      catalogLoadPromise = null;
+    }
+  }
+}
+
+async function fetchUploadedVideos(userId) {
+  if (!supabaseClient || !currentUser || currentUser.id !== userId) return false;
   const [videosResult, seriesResult] = await Promise.all([
     supabaseClient
       .from("videos")
@@ -1943,13 +1989,13 @@ async function loadUploadedVideos() {
   ]);
   if (videosResult.error) {
     setAccountStatus(`Video's laden mislukt: ${videosResult.error.message}`, true);
-    return;
+    return false;
   }
   if (seriesResult.error) {
     setAccountStatus(`Series laden mislukt: ${seriesResult.error.message}`, true);
-    return;
+    return false;
   }
-  if (currentUser?.id !== userId) return;
+  if (currentUser?.id !== userId) return false;
   videoSeriesById.clear();
   for (const series of seriesResult.data) {
     videoSeriesById.set(series.id, {
@@ -1960,9 +2006,9 @@ async function loadUploadedVideos() {
     });
   }
   const availability = await filterAvailableVideos(videosResult.data);
-  if (currentUser?.id !== userId) return;
+  if (currentUser?.id !== userId) return false;
   await loadPersonalVideoData(availability.videos);
-  if (currentUser?.id !== userId) return;
+  if (currentUser?.id !== userId) return false;
   for (const record of availability.videos) renderUploadedVideo(record);
   renderWatchlist();
   renderPageRoute();
@@ -1972,10 +2018,15 @@ async function loadUploadedVideos() {
       true,
     );
   }
+  return true;
 }
 
 async function loadPublicVideos() {
-  if (!supabaseClient || currentUser) return;
+  return loadVideoCatalogForCurrentAccount();
+}
+
+async function fetchPublicVideos() {
+  if (!supabaseClient || currentUser) return false;
   const { data, error } = await supabaseClient
     .from("video_catalog")
     .select(
@@ -1984,14 +2035,11 @@ async function loadPublicVideos() {
     .order("created_at", { ascending: true });
   if (error) {
     setAccountStatus(`Video's laden mislukt: ${error.message}`, true);
-    return;
+    return false;
   }
-  if (currentUser) return;
-  const availability = await filterVideosByAvailability(
-    data,
-    (video) => getPublicVideoAvailabilityUrl(video.id),
-  );
-  if (currentUser) return;
+  if (currentUser) return false;
+  const availability = await filterVideosByAvailability(data);
+  if (currentUser) return false;
   for (const record of availability.videos) renderUploadedVideo(record);
   renderPageRoute();
   if (availability.availabilityCheckFailed) {
@@ -2000,6 +2048,7 @@ async function loadPublicVideos() {
       true,
     );
   }
+  return true;
 }
 
 async function loadPersonalVideoData(videos) {
