@@ -2,7 +2,7 @@
   "id": "./index.html",
   "name": "Streamx",
   "short_name": "Streamx",
-  "description": "Streamx: jouw plek voor films en video's.",
+  "description": "Ontdek films en series op Streamx en stream ze online.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
