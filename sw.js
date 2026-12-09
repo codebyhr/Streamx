@@ -1,12 +1,12 @@
-const CACHE_NAME = "streamx-shell-v24";
+const CACHE_NAME = "streamx-shell-v27";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
   "./icon-512.png",
   "./supabase-config.js",
-  "./streamx.css?v=2.6",
-  "./app.js?v=3.1",
+  "./streamx.css?v=2.7",
+  "./app.js?v=3.4",
 ];
 
 self.addEventListener("install", (event) => {

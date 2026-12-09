@@ -2,6 +2,14 @@ const videosList = document.querySelector("#videos-list");
 const homePage = document.querySelector("#home");
 const videosPage = document.querySelector("#videos-page");
 const videoDetailPage = document.querySelector("#video-detail-page");
+const seriesDetailPage = document.querySelector("#series-detail-page");
+const seriesDetailPoster = document.querySelector("#series-detail-poster");
+const seriesDetailTitle = document.querySelector("#series-detail-title");
+const seriesDetailDescription = document.querySelector(
+  "#series-detail-description",
+);
+const seriesDetailBack = document.querySelector("#series-detail-back");
+const seriesEpisodesList = document.querySelector("#series-episodes-list");
 const videoDetailPoster = document.querySelector("#video-detail-poster");
 const videoDetailTitle = document.querySelector("#video-detail-title");
 const videoDetailAuthor = document.querySelector("#video-detail-author");
@@ -15,17 +23,24 @@ const videoDetailWatchButton = document.querySelector("#video-detail-watch");
 const videoDetailWatchlistButton = document.querySelector(
   "#video-detail-watchlist",
 );
+const videoDetailBack = document.querySelector("#video-detail-back");
 const videoDetailPlayer = document.querySelector("#video-detail-player");
 const videoRelatedList = document.querySelector("#video-related-list");
 const watchGate = document.querySelector("#watch-gate");
 const heroActionButton = document.querySelector("#hero-action-button");
 const gateLoginButton = document.querySelector("#gate-login-button");
-const catalogNavLink = document.querySelector("#catalog-nav-link");
+const homeNavLink = document.querySelector(".primary-nav a[href='#home']");
+const filmsNavLink = document.querySelector("#films-nav-link");
+const seriesNavLink = document.querySelector("#series-nav-link");
 const watchlistNavLink = document.querySelector("#watchlist-nav-link");
 const watchlistPage = document.querySelector("#watchlist-page");
 const watchlistList = document.querySelector("#watchlist-list");
 const watchlistEmpty = document.querySelector("#watchlist-empty");
 const searchInput = document.querySelector("#video-search-input");
+const catalogHeading = document.querySelector("#catalog-heading");
+const catalogKicker = document.querySelector(
+  "#videos-page .section-heading .hero-kicker",
+);
 const clearSearchButton = document.querySelector("#clear-video-search");
 const videosSearchEmpty = document.querySelector("#videos-search-empty");
 const previousVideosButton = document.querySelector("#previous-videos");
@@ -34,10 +49,25 @@ const addVideoButton = document.querySelector("#add-video-button");
 const addVideoDialog = document.querySelector("#add-video-dialog");
 const addVideoForm = document.querySelector("#add-video-form");
 const newVideoTitle = document.querySelector("#new-video-title");
+const newVideoTitleLabel = document.querySelector("#new-video-title-label");
 const newVideoDescription = document.querySelector("#new-video-description");
+const newVideoDescriptionLabel = document.querySelector(
+  "#new-video-description-label",
+);
 const newVideoAgeRating = document.querySelector("#new-video-age-rating");
 const newVideoFile = document.querySelector("#new-video-file");
 const newVideoPoster = document.querySelector("#new-video-poster");
+const newVideoPosterLabel = document.querySelector("#new-video-poster-label");
+const newVideoPosterHelp = document.querySelector("#new-video-poster-help");
+const newContentType = document.querySelector("#new-content-type");
+const seriesUploadFields = document.querySelector("#series-upload-fields");
+const newSeriesChoice = document.querySelector("#new-series-choice");
+const newSeriesMetadata = document.querySelector("#new-series-metadata");
+const newSeriesTitle = document.querySelector("#new-series-title");
+const newSeriesDescription = document.querySelector("#new-series-description");
+const episodeNumberFields = document.querySelector("#episode-number-fields");
+const newSeasonNumber = document.querySelector("#new-season-number");
+const newEpisodeNumber = document.querySelector("#new-episode-number");
 const posterPreview = document.querySelector("#poster-preview");
 const videoUploadProgress = document.querySelector("#video-upload-progress");
 const videoUploadStatus = document.querySelector("#video-upload-status");
@@ -86,7 +116,10 @@ let saveActivePlaybackPosition = () => {};
 const videoCards = [];
 const renderedUploadedVideoIds = new Set();
 const watchlistVideoIds = new Set();
+const videoSeriesById = new Map();
+const catalogCards = [];
 const playbackSyncQueues = new Map();
+let catalogMode = "films";
 let installPromptEvent = null;
 
 function normalizeSearchText(value) {
@@ -286,6 +319,10 @@ function updateVideoCardResume(videoId, currentTime, duration) {
 }
 
 function refreshDetailWatchButton() {
+  if (!currentUser) {
+    videoDetailWatchButton.textContent = "Inloggen om te kijken";
+    return;
+  }
   const saved = currentDetailVideo
     ? readPlaybackProgress(currentDetailVideo.id)
     : null;
@@ -370,14 +407,25 @@ function filterVideos() {
   const query = normalizeSearchText(searchInput.value);
   clearSearchButton.hidden = !query;
 
-  const visibleVideoCount = videoCards.reduce((count, item) => {
+  const visibleVideoCount = catalogCards.reduce((count, entry) => {
     const matches = normalizeSearchText(
-      `${item.video.title} ${item.video.description || ""} ${item.video.year || ""}`,
+      `${entry.item.title} ${entry.item.description || ""}`,
     ).includes(query);
-    item.card.hidden = !matches;
+    entry.card.hidden = !matches;
     return count + Number(matches);
   }, 0);
-  videosSearchEmpty.hidden = query.length === 0 || visibleVideoCount > 0;
+  videosSearchEmpty.hidden = visibleVideoCount > 0;
+  if (query) {
+    videosSearchEmpty.textContent =
+      catalogMode === "films"
+        ? "Geen films gevonden."
+        : "Geen series gevonden.";
+  } else {
+    videosSearchEmpty.textContent =
+      catalogMode === "films"
+        ? "Er zijn nog geen films beschikbaar."
+        : "Er zijn nog geen series beschikbaar.";
+  }
   updateVideoCarouselControls();
 }
 
@@ -724,16 +772,19 @@ function renderAccount(user) {
   currentUser = user;
   watchGate.hidden = Boolean(user);
   watchlistNavLink.hidden = !user;
+  videosPage.hidden = false;
   if (userChanged) {
     videoDetailPage.hidden = true;
+    seriesDetailPage.hidden = true;
     watchlistPage.hidden = true;
     homePage.hidden = false;
-    videosPage.hidden = !user;
     currentDetailVideo = null;
     watchlistVideoIds.clear();
     watchlistList.replaceChildren();
     videosList.replaceChildren();
     videoCards.length = 0;
+    catalogCards.length = 0;
+    videoSeriesById.clear();
     renderedUploadedVideoIds.clear();
   }
   addVideoButton.hidden =
@@ -770,13 +821,16 @@ function renderAccount(user) {
     newRecoveryCodeButton.hidden = true;
     signOutButton.hidden = true;
     accountPanel.open = false;
-    heroActionButton.textContent = "Inloggen om te kijken";
+    heroActionButton.textContent = "Films ontdekken";
     videosList.replaceChildren();
     videoCards.length = 0;
+    catalogCards.length = 0;
+    videoSeriesById.clear();
     renderedUploadedVideoIds.clear();
     watchlistVideoIds.clear();
     watchlistList.replaceChildren();
   }
+  refreshSeriesChoiceOptions();
 }
 
 function openAccountPanel() {
@@ -856,6 +910,50 @@ function uploadPosterAsset(
   });
 }
 
+function refreshSeriesChoiceOptions() {
+  const selectedSeriesId = newSeriesChoice.value;
+  const options = [
+    new Option("Kies een serie", ""),
+    ...[...videoSeriesById.values()]
+      .sort((left, right) => left.title.localeCompare(right.title, "nl"))
+      .map((series) => new Option(series.title, series.id)),
+    new Option("＋ Nieuwe serie", "__new__"),
+  ];
+  newSeriesChoice.replaceChildren(...options);
+  if ([...newSeriesChoice.options].some((option) => option.value === selectedSeriesId)) {
+    newSeriesChoice.value = selectedSeriesId;
+  }
+}
+
+function updateUploadTypeFields() {
+  const isEpisode = newContentType.value === "episode";
+  const isNewSeries = isEpisode && newSeriesChoice.value === "__new__";
+  seriesUploadFields.hidden = !isEpisode;
+  newSeriesMetadata.hidden = !isNewSeries;
+  episodeNumberFields.hidden = !isEpisode;
+  newSeriesChoice.required = isEpisode;
+  newSeriesTitle.required = isNewSeries;
+  newVideoPoster.required = isNewSeries;
+  newSeasonNumber.required = isEpisode;
+  newEpisodeNumber.required = isEpisode;
+  newVideoTitleLabel.textContent = isEpisode
+    ? "Afleveringstitel"
+    : "Filmtitel";
+  newVideoDescriptionLabel.textContent = isEpisode
+    ? "Beschrijving van de aflevering"
+    : "Beschrijving van de film";
+  newVideoPosterLabel.textContent = isNewSeries
+    ? "Serieafbeelding (verplicht)"
+    : isEpisode
+      ? "Afleveringsposter (optioneel)"
+      : "Filmposter (optioneel)";
+  newVideoPosterHelp.textContent = isNewSeries
+    ? "JPG, PNG of WebP, maximaal 5 MB. Dit wordt de vaste afbeelding van de serie."
+    : isEpisode
+      ? "JPG, PNG of WebP, maximaal 5 MB. Optioneel; zonder poster gebruikt de aflevering de serieafbeelding."
+      : "JPG, PNG of WebP, maximaal 5 MB. Dit wordt de afbeelding van de film.";
+}
+
 function setVideoUploadBusy(isBusy) {
   submitAddVideoButton.disabled = isBusy;
   cancelAddVideoButton.disabled = isBusy;
@@ -865,10 +963,18 @@ function setVideoUploadBusy(isBusy) {
   newVideoAgeRating.disabled = isBusy;
   newVideoFile.disabled = isBusy;
   newVideoPoster.disabled = isBusy;
+  newContentType.disabled = isBusy;
+  newSeriesChoice.disabled = isBusy;
+  newSeriesTitle.disabled = isBusy;
+  newSeriesDescription.disabled = isBusy;
+  newSeasonNumber.disabled = isBusy;
+  newEpisodeNumber.disabled = isBusy;
 }
 
 addVideoButton.addEventListener("click", () => {
   addVideoForm.reset();
+  refreshSeriesChoiceOptions();
+  updateUploadTypeFields();
   clearPosterPreview();
   videoUploadProgress.hidden = true;
   videoUploadProgress.value = 0;
@@ -876,6 +982,9 @@ addVideoButton.addEventListener("click", () => {
   addVideoDialog.showModal();
   newVideoTitle.focus();
 });
+
+newContentType.addEventListener("change", updateUploadTypeFields);
+newSeriesChoice.addEventListener("change", updateUploadTypeFields);
 
 newVideoPoster.addEventListener("change", () => {
   clearPosterPreview();
@@ -914,6 +1023,12 @@ addVideoForm.addEventListener("submit", async (event) => {
   const title = newVideoTitle.value.trim();
   const description = newVideoDescription.value.trim();
   const ageRating = newVideoAgeRating.value;
+  const mediaType = newContentType.value;
+  const seriesChoice = newSeriesChoice.value;
+  const seriesTitle = newSeriesTitle.value.trim();
+  const seriesDescription = newSeriesDescription.value.trim();
+  const seasonNumber = Number(newSeasonNumber.value);
+  const episodeNumber = Number(newEpisodeNumber.value);
 
   if (
     !currentUser ||
@@ -935,6 +1050,40 @@ addVideoForm.addEventListener("submit", async (event) => {
   }
   if (!allowedAgeRatings.includes(ageRating)) {
     setVideoUploadStatus("Kies een leeftijdscategorie voor deze video.", true);
+    return;
+  }
+  if (
+    mediaType === "episode" &&
+    (seriesChoice === "" ||
+      (seriesChoice !== "__new__" && !videoSeriesById.has(seriesChoice)))
+  ) {
+    setVideoUploadStatus("Kies een bestaande serie of maak een nieuwe.", true);
+    return;
+  }
+  if (
+    mediaType === "episode" &&
+    (!Number.isInteger(seasonNumber) ||
+      seasonNumber < 1 ||
+      seasonNumber > 999 ||
+      !Number.isInteger(episodeNumber) ||
+      episodeNumber < 1 ||
+      episodeNumber > 999)
+  ) {
+    setVideoUploadStatus(
+      "Vul een geldig seizoen- en afleveringsnummer in (1 t/m 999).",
+      true,
+    );
+    return;
+  }
+  if (
+    mediaType === "episode" &&
+    seriesChoice === "__new__" &&
+    (!seriesTitle || seriesTitle.length > 120 || !posterFile)
+  ) {
+    setVideoUploadStatus(
+      "Vul de serienaam in en kies een serieafbeelding voor de nieuwe serie.",
+      true,
+    );
     return;
   }
   if (!file) {
@@ -993,7 +1142,26 @@ addVideoForm.addEventListener("submit", async (event) => {
   try {
     const { data: releaseData, error: releaseError } =
       await supabaseClient.functions.invoke("create-github-release", {
-        body: { title, description, age_rating: ageRating },
+        body: {
+          title,
+          description,
+          age_rating: ageRating,
+          media_type: mediaType,
+          series_id:
+            mediaType === "episode" && seriesChoice !== "__new__"
+              ? seriesChoice
+              : null,
+          series_title:
+            mediaType === "episode" && seriesChoice === "__new__"
+              ? seriesTitle
+              : null,
+          series_description:
+            mediaType === "episode" && seriesChoice === "__new__"
+              ? seriesDescription
+              : "",
+          season_number: mediaType === "episode" ? seasonNumber : null,
+          episode_number: mediaType === "episode" ? episodeNumber : null,
+        },
       });
     if (releaseError || !releaseData?.upload_session_id) {
       throw new Error(
@@ -1064,10 +1232,25 @@ addVideoForm.addEventListener("submit", async (event) => {
         "De upload is voltooid, maar de server heeft de video niet in Supabase geregistreerd.",
       );
     }
+    if (result.video.series_id && result.video.series_title) {
+      videoSeriesById.set(result.video.series_id, {
+        id: result.video.series_id,
+        title: result.video.series_title,
+        description: result.video.series_description || "",
+        poster_url: result.video.series_poster_url || null,
+      });
+    }
     renderUploadedVideo(result.video);
+    refreshSeriesChoiceOptions();
+    renderCatalog();
     addVideoForm.reset();
+    updateUploadTypeFields();
     addVideoDialog.close();
-    setAccountStatus("Video toegevoegd aan je aanbod.");
+    setAccountStatus(
+      mediaType === "episode"
+        ? "Aflevering toegevoegd aan je serie."
+        : "Film toegevoegd aan je aanbod.",
+    );
   } catch (error) {
     setVideoUploadStatus(
       error.message || "De video kon niet worden toegevoegd.",
@@ -1112,6 +1295,9 @@ async function createRecoveryCode() {
 }
 
 function renderUploadedVideo(record) {
+  const series = record.series_id
+    ? videoSeriesById.get(record.series_id)
+    : null;
   const item = {
     id: record.id,
     title: record.title,
@@ -1121,34 +1307,58 @@ function renderUploadedVideo(record) {
       ? record.age_rating
       : "AL",
     type: record.type,
-    video_url: record.video_url,
+    media_type: record.media_type === "episode" ? "episode" : "film",
+    series_id: record.series_id || null,
+    series_title: record.series_title || series?.title || "",
+    series_description: record.series_description ||
+      series?.description ||
+      "",
+    series_poster_url: record.series_poster_url ||
+      series?.poster_url ||
+      null,
+    season_number: record.season_number || null,
+    episode_number: record.episode_number || null,
+    video_url:
+      currentUser && typeof record.video_url === "string"
+        ? record.video_url
+        : null,
     poster_url: record.poster_url,
     author_name: record.author_name,
     user_id: record.user_id,
   };
   if (
-    !currentUser ||
     renderedUploadedVideoIds.has(item.id) ||
     !item.id ||
     !item.title ||
-    !item.video_url ||
+    (currentUser && !item.video_url) ||
     item.type !== "video"
   ) {
     return;
   }
   renderedUploadedVideoIds.add(item.id);
 
-  const card = createVideoCard(item);
-  card.id = `video-${item.id}`;
-  videosList.append(card);
-  videoCards.push({ video: item, card });
-  filterVideos();
+  if (
+    item.media_type === "episode" &&
+    item.series_id &&
+    item.series_title
+  ) {
+    videoSeriesById.set(item.series_id, {
+      id: item.series_id,
+      title: item.series_title,
+      description: item.series_description,
+      poster_url: item.series_poster_url,
+      age_rating: item.age_rating,
+    });
+  }
+  videoCards.push({ video: item, card: null });
 }
 
 function createVideoCard(item) {
   const card = document.createElement("article");
   card.dataset.title = item.title;
-  card.className = "video-card uploaded-video-card";
+  card.className = `video-card uploaded-video-card ${
+    item.media_type === "episode" ? "episode-card" : "film-card"
+  }`;
 
   const openButton = document.createElement("button");
   openButton.className = "video-card-open";
@@ -1156,10 +1366,11 @@ function createVideoCard(item) {
   openButton.setAttribute("aria-label", `Details bekijken: ${item.title}`);
   openButton.addEventListener("click", () => navigateToVideo(item.id));
 
-  if (item.poster_url) {
+  const posterUrl = item.poster_url || item.series_poster_url;
+  if (posterUrl) {
     const poster = document.createElement("img");
     poster.className = "video-card-poster";
-    poster.src = item.poster_url;
+    poster.src = posterUrl;
     poster.alt = "";
     poster.loading = "lazy";
     openButton.append(poster);
@@ -1198,6 +1409,7 @@ function createVideoCard(item) {
     ? "✓ In mijn lijst"
     : "＋ Mijn lijst";
   watchlistButton.setAttribute("aria-pressed", String(isSaved));
+  watchlistButton.hidden = !currentUser;
   watchlistButton.addEventListener("click", () =>
     toggleVideoWatchlist(item.id, watchlistButton)
   );
@@ -1214,6 +1426,128 @@ function createVideoCard(item) {
     resumeLabel.hidden = false;
   }
   return card;
+}
+
+function getSeriesCatalog() {
+  const series = new Map();
+  for (const { video } of videoCards) {
+    if (video.media_type !== "episode" || !video.series_id) continue;
+    const savedSeries = videoSeriesById.get(video.series_id);
+    let entry = series.get(video.series_id);
+    if (!entry) {
+      entry = {
+        id: video.series_id,
+        title: savedSeries?.title || video.series_title,
+        description: savedSeries?.description || video.series_description,
+        poster_url: savedSeries?.poster_url || video.series_poster_url,
+        age_rating: video.age_rating,
+        episodes: [],
+      };
+      series.set(video.series_id, entry);
+    }
+    entry.episodes.push(video);
+  }
+  for (const entry of series.values()) {
+    entry.episodes.sort((left, right) =>
+      left.season_number - right.season_number ||
+      left.episode_number - right.episode_number
+    );
+  }
+  return [...series.values()].sort((left, right) =>
+    left.title.localeCompare(right.title, "nl")
+  );
+}
+
+function createSeriesCard(series) {
+  const card = document.createElement("article");
+  card.className = "video-card series-card";
+  card.dataset.title = series.title;
+
+  const openButton = document.createElement("button");
+  openButton.className = "video-card-open";
+  openButton.type = "button";
+  openButton.setAttribute("aria-label", `Serie bekijken: ${series.title}`);
+  openButton.addEventListener("click", () => navigateToSeries(series.id));
+  if (series.poster_url) {
+    const poster = document.createElement("img");
+    poster.className = "video-card-poster";
+    poster.src = series.poster_url;
+    poster.alt = "";
+    poster.loading = "lazy";
+    openButton.append(poster);
+  } else {
+    openButton.classList.add("video-card-no-poster");
+  }
+  const icon = document.createElement("span");
+  icon.className = "video-card-play-icon";
+  icon.setAttribute("aria-hidden", "true");
+  icon.textContent = "▶";
+  openButton.append(icon);
+
+  const heading = document.createElement("h2");
+  const title = document.createElement("button");
+  title.className = "video-card-title";
+  title.type = "button";
+  title.textContent = series.title;
+  title.addEventListener("click", () => navigateToSeries(series.id));
+  const ageRating = document.createElement("span");
+  ageRating.className = "video-age-rating";
+  ageRating.textContent = formatAgeRating(series.age_rating);
+  heading.append(title, ageRating);
+
+  const description = document.createElement("p");
+  description.className = "video-card-description";
+  description.textContent =
+    series.description || `${series.episodes.length} afleveringen`;
+  card.append(openButton, heading, description);
+  return card;
+}
+
+function renderCatalog() {
+  videosList.replaceChildren();
+  catalogCards.length = 0;
+  for (const entry of videoCards) entry.card = null;
+
+  const isFilmCatalog = catalogMode === "films";
+  catalogHeading.textContent = isFilmCatalog ? "Films" : "Series";
+  catalogKicker.textContent = isFilmCatalog ? "Films om te ontdekken" : "Series om te volgen";
+  searchInput.placeholder = isFilmCatalog
+    ? "Zoek films op titel..."
+    : "Zoek series op titel...";
+  searchInput.setAttribute(
+    "aria-label",
+    isFilmCatalog ? "Zoek films op titel" : "Zoek series op titel",
+  );
+  videosSearchEmpty.textContent = isFilmCatalog
+    ? "Geen films gevonden."
+    : "Geen series gevonden.";
+
+  if (isFilmCatalog) {
+    for (const entry of videoCards) {
+      if (entry.video.media_type !== "film") continue;
+      const card = createVideoCard(entry.video);
+      card.id = `video-${entry.video.id}`;
+      entry.card = card;
+      videosList.append(card);
+      catalogCards.push({ item: entry.video, card });
+    }
+  } else {
+    for (const series of getSeriesCatalog()) {
+      const card = createSeriesCard(series);
+      videosList.append(card);
+      catalogCards.push({ item: series, card });
+    }
+  }
+  filterVideos();
+}
+
+function navigateToSeries(seriesId) {
+  const nextHash = `#series/${encodeURIComponent(seriesId)}`;
+  if (window.location.hash === nextHash) {
+    renderPageRoute();
+  } else {
+    window.location.hash = nextHash;
+  }
 }
 
 function navigateToVideo(videoId) {
@@ -1241,17 +1575,28 @@ function renderVideoDetail(item) {
     stopDetailPlayback();
   }
   currentDetailVideo = item;
+  updateActiveNavigation(item.media_type === "episode" ? "series" : "films");
+  seriesDetailPage.hidden = true;
   homePage.hidden = true;
   watchGate.hidden = true;
   videosPage.hidden = true;
   videoDetailPage.hidden = false;
   videoDetailTitle.textContent = item.title;
-  videoDetailAuthor.textContent = "Toegevoegd aan Streamx";
+  videoDetailAuthor.textContent =
+    item.media_type === "episode"
+      ? `${item.series_title} · Seizoen ${item.season_number}, aflevering ${item.episode_number}`
+      : "Toegevoegd aan Streamx";
+  videoDetailBack.href =
+    item.media_type === "episode" && item.series_id
+      ? `#series/${encodeURIComponent(item.series_id)}`
+      : "#films";
   videoDetailAgeRating.textContent = formatAgeRating(item.age_rating);
   videoDetailDescription.textContent =
     item.description || "Voor deze video is nog geen beschrijving toegevoegd.";
-  if (item.poster_url) {
-    videoDetailPoster.src = item.poster_url;
+  videoDetailWatchlistButton.hidden = !currentUser;
+  const posterUrl = item.poster_url || item.series_poster_url;
+  if (posterUrl) {
+    videoDetailPoster.src = posterUrl;
     videoDetailPoster.hidden = false;
   } else {
     videoDetailPoster.removeAttribute("src");
@@ -1262,7 +1607,12 @@ function renderVideoDetail(item) {
 
   const relatedVideos = videoCards
     .map(({ video }) => video)
-    .filter((video) => video.id !== item.id)
+    .filter((video) =>
+      video.id !== item.id &&
+      (item.media_type === "episode"
+        ? video.series_id === item.series_id
+        : video.media_type === "film")
+    )
     .slice(0, 10);
   videoRelatedList.replaceChildren();
   for (const relatedVideo of relatedVideos) {
@@ -1273,9 +1623,11 @@ function renderVideoDetail(item) {
     button.addEventListener("click", () => navigateToVideo(relatedVideo.id));
     const preview = document.createElement("span");
     preview.className = "video-related-poster";
-    if (relatedVideo.poster_url) {
+    const relatedPosterUrl =
+      relatedVideo.poster_url || relatedVideo.series_poster_url;
+    if (relatedPosterUrl) {
       const poster = document.createElement("img");
-      poster.src = relatedVideo.poster_url;
+      poster.src = relatedPosterUrl;
       poster.alt = "";
       poster.loading = "lazy";
       preview.append(poster);
@@ -1288,12 +1640,116 @@ function renderVideoDetail(item) {
   }
 }
 
+function renderSeriesDetail(series) {
+  stopDetailPlayback();
+  currentDetailVideo = null;
+  updateActiveNavigation("series");
+  homePage.hidden = true;
+  watchGate.hidden = true;
+  videosPage.hidden = true;
+  videoDetailPage.hidden = true;
+  watchlistPage.hidden = true;
+  seriesDetailPage.hidden = false;
+  seriesDetailTitle.textContent = series.title;
+  seriesDetailBack.href = "#series";
+  seriesDetailDescription.textContent =
+    series.description || "Bekijk alle seizoenen en afleveringen van deze serie.";
+  if (series.poster_url) {
+    seriesDetailPoster.src = series.poster_url;
+    seriesDetailPoster.hidden = false;
+  } else {
+    seriesDetailPoster.removeAttribute("src");
+    seriesDetailPoster.hidden = true;
+  }
+  seriesEpisodesList.replaceChildren();
+
+  const seasons = new Map();
+  for (const episode of series.episodes) {
+    if (!seasons.has(episode.season_number)) {
+      seasons.set(episode.season_number, []);
+    }
+    seasons.get(episode.season_number).push(episode);
+  }
+  for (const [seasonNumber, episodes] of [...seasons.entries()].sort(
+    ([left], [right]) => left - right,
+  )) {
+    const season = document.createElement("section");
+    season.className = "series-season";
+    const heading = document.createElement("h2");
+    heading.textContent = `Seizoen ${seasonNumber}`;
+    const episodeList = document.createElement("div");
+    episodeList.className = "series-episode-list";
+
+    for (const episode of episodes) {
+      const card = document.createElement("article");
+      card.className = "series-episode-card";
+      const button = document.createElement("button");
+      button.className = "series-episode-open";
+      button.type = "button";
+      button.setAttribute(
+        "aria-label",
+        `Aflevering ${episode.episode_number} bekijken: ${episode.title}`,
+      );
+      button.addEventListener("click", () => navigateToVideo(episode.id));
+      const image = document.createElement("img");
+      image.className = "series-episode-poster";
+      image.alt = "";
+      image.loading = "lazy";
+      const episodePosterUrl = episode.poster_url || series.poster_url;
+      if (episodePosterUrl) image.src = episodePosterUrl;
+      else image.hidden = true;
+      const content = document.createElement("span");
+      content.className = "series-episode-content";
+      const number = document.createElement("span");
+      number.className = "series-episode-number";
+      number.textContent = `Aflevering ${episode.episode_number}`;
+      const title = document.createElement("strong");
+      title.textContent = episode.title;
+      const description = document.createElement("span");
+      description.className = "series-episode-description";
+      description.textContent = episode.description || "";
+      content.append(number, title, description);
+      const playLabel = document.createElement("span");
+      playLabel.className = "series-episode-play";
+      playLabel.setAttribute("aria-hidden", "true");
+      playLabel.textContent = "▶";
+      button.append(image, content, playLabel);
+      card.append(button);
+      episodeList.append(card);
+    }
+    season.append(heading, episodeList);
+    seriesEpisodesList.append(season);
+  }
+}
+
+function updateActiveNavigation(activeNav) {
+  for (const [link, key] of [
+    [homeNavLink, "home"],
+    [filmsNavLink, "films"],
+    [seriesNavLink, "series"],
+    [watchlistNavLink, "watchlist"],
+  ]) {
+    const active = key === activeNav;
+    link.classList.toggle("is-active", active);
+    if (active) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+}
+
 function renderPageRoute() {
-  if (!currentUser) {
-    videoDetailPage.hidden = true;
-    watchlistPage.hidden = true;
-    homePage.hidden = false;
-    videosPage.hidden = true;
+  if (window.location.hash === "#my-list" && !currentUser) {
+    window.location.hash = "#films";
+    return;
+  }
+
+  const seriesRoute = /^#series\/([0-9a-f-]{36})$/i.exec(
+    window.location.hash,
+  );
+  const selectedSeries = seriesRoute
+    ? getSeriesCatalog().find((series) => series.id === seriesRoute[1])
+    : null;
+  if (selectedSeries) {
+    renderSeriesDetail(selectedSeries);
     return;
   }
 
@@ -1313,22 +1769,48 @@ function renderPageRoute() {
   }
   if (window.location.hash === "#my-list") {
     videoDetailPage.hidden = true;
+    seriesDetailPage.hidden = true;
     homePage.hidden = true;
     videosPage.hidden = true;
     watchlistPage.hidden = false;
     watchGate.hidden = true;
+    updateActiveNavigation("watchlist");
     renderWatchlist();
     return;
   }
   videoDetailPage.hidden = true;
+  seriesDetailPage.hidden = true;
   watchlistPage.hidden = true;
-  homePage.hidden = false;
+  const isCatalogPage =
+    window.location.hash === "#films" ||
+    window.location.hash === "#series" ||
+    window.location.hash === "#videos-page";
+  const nextMode =
+    window.location.hash === "#series" ? "series" : "films";
+  if (catalogMode !== nextMode) searchInput.value = "";
+  catalogMode = nextMode;
+  renderCatalog();
+  homePage.hidden = isCatalogPage;
   videosPage.hidden = false;
-  watchGate.hidden = true;
+  watchGate.hidden = isCatalogPage || Boolean(currentUser);
+  const activeNav = isCatalogPage
+    ? catalogMode
+    : window.location.hash === "#home" || !window.location.hash
+      ? "home"
+      : "";
+  updateActiveNavigation(activeNav);
 }
 
 function playCurrentDetailVideo() {
   if (!currentDetailVideo) return;
+  if (!currentUser) {
+    openAccountPanel();
+    return;
+  }
+  if (!currentDetailVideo.video_url) {
+    setAccountStatus("Deze video kan niet worden afgespeeld.", true);
+    return;
+  }
   let player = videoDetailPlayer.querySelector(".video-player");
   if (!player) {
     const video = currentDetailVideo;
@@ -1383,7 +1865,15 @@ function getVideoPlaybackUrl(videoUrl) {
   return streamUrl.toString();
 }
 
-async function filterAvailableVideos(videos) {
+function getPublicVideoAvailabilityUrl(videoId) {
+  const availabilityUrl = new URL(
+    `${configuredUrl.replace(/\/+$/, "")}/functions/v1/create-github-release`,
+  );
+  availabilityUrl.searchParams.set("availability", videoId);
+  return availabilityUrl.toString();
+}
+
+async function filterVideosByAvailability(videos, getAvailabilityUrl) {
   const availableVideos = [];
   let availabilityCheckFailed = false;
   const batchSize = 6;
@@ -1392,12 +1882,12 @@ async function filterAvailableVideos(videos) {
     const batch = videos.slice(index, index + batchSize);
     const results = await Promise.all(
       batch.map(async (video) => {
-        const playbackUrl = getVideoPlaybackUrl(video.video_url);
-        if (playbackUrl === video.video_url) {
+        const availabilityUrl = getAvailabilityUrl(video);
+        if (!availabilityUrl) {
           return { video, available: true };
         }
         try {
-          const response = await fetch(playbackUrl, {
+          const response = await fetch(availabilityUrl, {
             method: "HEAD",
             cache: "no-store",
           });
@@ -1429,25 +1919,80 @@ async function filterAvailableVideos(videos) {
   return { videos: availableVideos, availabilityCheckFailed };
 }
 
+async function filterAvailableVideos(videos) {
+  return filterVideosByAvailability(videos, (video) => {
+    const playbackUrl = getVideoPlaybackUrl(video.video_url);
+    return playbackUrl === video.video_url ? null : playbackUrl;
+  });
+}
+
 async function loadUploadedVideos() {
   if (!supabaseClient || !currentUser) return;
   const userId = currentUser.id;
+  const [videosResult, seriesResult] = await Promise.all([
+    supabaseClient
+      .from("videos")
+      .select(
+        "id, title, description, age_rating, video_url, poster_url, type, media_type, series_id, season_number, episode_number, author_name, user_id",
+      )
+      .order("created_at", { ascending: true }),
+    supabaseClient
+      .from("video_series")
+      .select("id, title, description, poster_url")
+      .order("created_at", { ascending: true }),
+  ]);
+  if (videosResult.error) {
+    setAccountStatus(`Video's laden mislukt: ${videosResult.error.message}`, true);
+    return;
+  }
+  if (seriesResult.error) {
+    setAccountStatus(`Series laden mislukt: ${seriesResult.error.message}`, true);
+    return;
+  }
+  if (currentUser?.id !== userId) return;
+  videoSeriesById.clear();
+  for (const series of seriesResult.data) {
+    videoSeriesById.set(series.id, {
+      id: series.id,
+      title: series.title,
+      description: series.description,
+      poster_url: series.poster_url,
+    });
+  }
+  const availability = await filterAvailableVideos(videosResult.data);
+  if (currentUser?.id !== userId) return;
+  await loadPersonalVideoData(availability.videos);
+  if (currentUser?.id !== userId) return;
+  for (const record of availability.videos) renderUploadedVideo(record);
+  renderWatchlist();
+  renderPageRoute();
+  if (availability.availabilityCheckFailed) {
+    setAccountStatus(
+      "Niet alle video's konden op GitHub gecontroleerd worden; die blijven voorlopig zichtbaar.",
+      true,
+    );
+  }
+}
+
+async function loadPublicVideos() {
+  if (!supabaseClient || currentUser) return;
   const { data, error } = await supabaseClient
-    .from("videos")
+    .from("video_catalog")
     .select(
-      "id, title, description, age_rating, video_url, poster_url, type, author_name, user_id",
+      "id, title, description, age_rating, poster_url, type, author_name, created_at, media_type, series_id, season_number, episode_number, series_title, series_description, series_poster_url",
     )
     .order("created_at", { ascending: true });
   if (error) {
     setAccountStatus(`Video's laden mislukt: ${error.message}`, true);
     return;
   }
-  const availability = await filterAvailableVideos(data);
-  if (currentUser?.id !== userId) return;
-  await loadPersonalVideoData(availability.videos);
-  if (currentUser?.id !== userId) return;
+  if (currentUser) return;
+  const availability = await filterVideosByAvailability(
+    data,
+    (video) => getPublicVideoAvailabilityUrl(video.id),
+  );
+  if (currentUser) return;
   for (const record of availability.videos) renderUploadedVideo(record);
-  renderWatchlist();
   renderPageRoute();
   if (availability.availabilityCheckFailed) {
     setAccountStatus(
@@ -1559,8 +2104,11 @@ async function loadAuthSession() {
     return;
   }
   renderAccount(data.session?.user ?? null);
-  if (!currentUser) return;
-  await loadUploadedVideos();
+  if (currentUser) {
+    await loadUploadedVideos();
+  } else {
+    await loadPublicVideos();
+  }
 }
 
 async function authenticate(action) {
@@ -1716,6 +2264,8 @@ if (supabaseClient) {
     window.setTimeout(() => {
       if (session?.user) {
         loadUploadedVideos();
+      } else {
+        loadPublicVideos();
       }
     }, 0);
   });
@@ -1737,19 +2287,13 @@ document
   });
 
 heroActionButton.addEventListener("click", () => {
-  if (currentUser) {
+  if (window.location.hash === "#films") {
     videosPage.scrollIntoView({ behavior: "smooth" });
-    return;
+  } else {
+    window.location.hash = "#films";
   }
-  openAccountPanel();
 });
 gateLoginButton.addEventListener("click", openAccountPanel);
-catalogNavLink.addEventListener("click", (event) => {
-  if (!currentUser) {
-    event.preventDefault();
-    openAccountPanel();
-  }
-});
 watchlistNavLink.addEventListener("click", (event) => {
   if (!currentUser) {
     event.preventDefault();

@@ -12,7 +12,7 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" type="image/png" sizes="192x192" href="./icon-512.png" />
     <link rel="apple-touch-icon" href="./icon-512.png" />
-    <link rel="stylesheet" href="./streamx.css?v=2.6" />
+    <link rel="stylesheet" href="./streamx.css?v=2.7" />
   </head>
   <body>
     <header class="site-header">
@@ -22,8 +22,11 @@
       </a>
       <nav class="primary-nav" aria-label="Hoofdnavigatie">
         <a class="nav-link is-active" href="#home" aria-current="page">Home</a>
-        <a class="nav-link" id="catalog-nav-link" href="#videos-page">
-          Ontdek
+        <a class="nav-link" id="films-nav-link" href="#films">
+          Films
+        </a>
+        <a class="nav-link" id="series-nav-link" href="#series">
+          Series
         </a>
         <a class="nav-link" id="watchlist-nav-link" href="#my-list" hidden>
           Mijn lijst
@@ -158,8 +161,8 @@
             Jouw volgende <span>favoriet</span> begint hier.
           </h1>
           <p class="hero-copy">
-            Ontdek video's om bij weg te dromen. Log in en kijk verder waar en
-            wanneer jij wilt.
+            Bekijk het aanbod zonder account. Log in om video's af te spelen en
+            verder te kijken.
           </p>
           <div class="hero-actions">
             <button
@@ -167,7 +170,7 @@
               class="primary-button"
               type="button"
             >
-              Inloggen om te kijken
+              Films ontdekken
             </button>
           </div>
         </div>
@@ -183,11 +186,11 @@
         aria-labelledby="watch-gate-title"
       >
         <div>
-          <p class="hero-kicker">Alleen voor kijkers</p>
-          <h2 id="watch-gate-title">Log in en begin met kijken</h2>
+          <p class="hero-kicker">Kijk eerst rond</p>
+          <h2 id="watch-gate-title">Ontdek Streamx</h2>
           <p class="watch-gate-copy">
-            Je account geeft toegang tot het volledige video-aanbod. Nog geen
-            account? Maak er gratis een aan.
+            Bekijk posters, titels en beschrijvingen zonder account. Log in of
+            maak gratis een account om video's af te spelen.
           </p>
         </div>
         <button id="gate-login-button" class="primary-button" type="button">
@@ -258,6 +261,34 @@
           Geen video's gevonden.
         </p>
       </section>
+      <section
+        id="series-detail-page"
+        class="series-detail-page"
+        aria-labelledby="series-detail-title"
+        hidden
+      >
+        <div class="series-detail-hero">
+          <img
+            id="series-detail-poster"
+            class="series-detail-poster"
+            alt=""
+            hidden
+          />
+          <div class="series-detail-content">
+            <a id="series-detail-back" class="video-detail-back" href="#series">
+              <span aria-hidden="true">←</span> Terug naar series
+            </a>
+            <p class="hero-kicker">Streamx serie</p>
+            <h1 id="series-detail-title"></h1>
+            <p id="series-detail-description"></p>
+          </div>
+        </div>
+        <div
+          id="series-episodes-list"
+          class="series-episodes-list"
+          aria-label="Afleveringen"
+        ></div>
+      </section>
       <section id="watchlist-page" aria-labelledby="watchlist-heading" hidden>
         <div class="section-heading">
           <div>
@@ -284,7 +315,7 @@
             hidden
           />
           <div class="video-detail-content">
-            <a class="video-detail-back" href="#videos-page">
+            <a id="video-detail-back" class="video-detail-back" href="#films">
               <span aria-hidden="true">←</span> Terug naar aanbod
             </a>
             <p class="hero-kicker">Streamx presenteert</p>
@@ -336,12 +367,72 @@
         <form id="add-video-form" class="add-video-form">
           <div class="add-video-heading">
             <p class="hero-kicker">Alleen voor beheer</p>
-            <h2 id="add-video-title">Video toevoegen</h2>
+            <h2 id="add-video-title">Film of aflevering toevoegen</h2>
             <p>
               Je MP4 wordt als asset bij een nieuwe GitHub Release geplaatst.
             </p>
           </div>
-          <label for="new-video-title">Videotitel</label>
+          <label for="new-content-type">Wat voeg je toe?</label>
+          <select id="new-content-type" name="media_type" required>
+            <option value="film" selected>Film</option>
+            <option value="episode">Aflevering van een serie</option>
+          </select>
+          <div id="series-upload-fields" class="upload-conditional-fields" hidden>
+            <label for="new-series-choice">Serie</label>
+            <select id="new-series-choice" name="series_id">
+              <option value="">Kies een serie</option>
+              <option value="__new__">＋ Nieuwe serie</option>
+            </select>
+            <div
+              id="new-series-metadata"
+              class="upload-conditional-fields"
+              hidden
+            >
+              <label for="new-series-title">Serienaam</label>
+              <input
+                id="new-series-title"
+                name="series_title"
+                type="text"
+                maxlength="120"
+                autocomplete="off"
+              />
+              <label for="new-series-description">Beschrijving van de serie</label>
+              <textarea
+                id="new-series-description"
+                name="series_description"
+                maxlength="1000"
+                rows="3"
+              ></textarea>
+              <p class="upload-help">
+                De serieafbeelding en beschrijving zijn zichtbaar op de seriepagina.
+              </p>
+            </div>
+            <div
+              id="episode-number-fields"
+              class="episode-number-fields"
+              hidden
+            >
+              <label for="new-season-number">Seizoen</label>
+              <input
+                id="new-season-number"
+                name="season_number"
+                type="number"
+                min="1"
+                max="999"
+                step="1"
+              />
+              <label for="new-episode-number">Aflevering</label>
+              <input
+                id="new-episode-number"
+                name="episode_number"
+                type="number"
+                min="1"
+                max="999"
+                step="1"
+              />
+            </div>
+          </div>
+          <label id="new-video-title-label" for="new-video-title">Filmtitel</label>
           <input
             id="new-video-title"
             name="title"
@@ -350,7 +441,9 @@
             autocomplete="off"
             required
           />
-          <label for="new-video-description">Beschrijving</label>
+          <label id="new-video-description-label" for="new-video-description">
+            Beschrijving
+          </label>
           <textarea
             id="new-video-description"
             name="description"
@@ -383,17 +476,21 @@
             required
           />
           <p class="upload-help">MP4, maximaal 1 GB.</p>
-          <label for="new-video-poster">Posterafbeelding (optioneel)</label>
-          <input
-            id="new-video-poster"
-            name="poster"
-            type="file"
-            accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
-          />
-          <p class="upload-help">
-            JPG, PNG of WebP, maximaal 5 MB. Dit wordt de afbeelding op de
-            videotegel.
-          </p>
+          <div id="video-poster-field" class="upload-conditional-fields">
+            <label id="new-video-poster-label" for="new-video-poster">
+              Filmposter (optioneel)
+            </label>
+            <input
+              id="new-video-poster"
+              name="poster"
+              type="file"
+              accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+            />
+            <p id="new-video-poster-help" class="upload-help">
+              JPG, PNG of WebP, maximaal 5 MB. Dit wordt de afbeelding op de
+              videotegel.
+            </p>
+          </div>
           <img
             id="poster-preview"
             class="poster-preview"
@@ -429,6 +526,6 @@
     </main>
     <script src="./supabase-config.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="./app.js?v=3.1" defer></script>
+    <script src="./app.js?v=3.4" defer></script>
   </body>
 </html>

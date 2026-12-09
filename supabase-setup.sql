@@ -130,6 +130,33 @@ grant execute on function public.complete_shorts_recovery_code(uuid, uuid)
 grant execute on function public.release_shorts_recovery_code(uuid, uuid)
   to service_role;
 
+create table if not exists public.video_series (
+  id uuid primary key default gen_random_uuid(),
+  title text not null check (char_length(btrim(title)) between 1 and 120),
+  description text not null default '',
+  poster_url text check (
+    poster_url is null or
+    poster_url ~* '^https://github[.]com/[^/]+/[^/]+/releases/download/[^/]+/[^/?]+[.](jpg|png|webp)([?].*)?$'
+  ),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  author_name text not null
+    check (char_length(btrim(author_name)) between 1 and 40),
+  created_at timestamptz not null default now(),
+  constraint video_series_description_length_check
+    check (char_length(btrim(description)) <= 1000)
+);
+
+alter table public.video_series enable row level security;
+drop policy if exists "Authenticated users can read video series"
+  on public.video_series;
+create policy "Authenticated users can read video series"
+  on public.video_series for select to authenticated
+  using (true);
+
+revoke all on public.video_series from public, anon, authenticated;
+grant select on public.video_series to authenticated;
+grant all on public.video_series to service_role;
+
 create table if not exists public.videos (
   id uuid primary key default gen_random_uuid(),
   title text not null check (char_length(btrim(title)) between 1 and 128),
@@ -143,14 +170,65 @@ create table if not exists public.videos (
     poster_url ~* '^https://github[.]com/[^/]+/[^/]+/releases/download/[^/]+/[^/?]+[.](jpg|png|webp)([?].*)?$'
   ),
   type text not null check (type = 'video'),
+  media_type text not null default 'film'
+    check (media_type in ('film', 'episode')),
+  series_id uuid references public.video_series (id) on delete cascade,
+  season_number integer,
+  episode_number integer,
   user_id uuid not null references auth.users (id) on delete cascade,
   author_name text not null
     check (char_length(btrim(author_name)) between 1 and 40),
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  constraint videos_episode_metadata_check check (
+    (media_type = 'film' and series_id is null and season_number is null and episode_number is null)
+    or
+    (
+      media_type = 'episode' and series_id is not null
+      and season_number is not null and season_number > 0
+      and episode_number is not null and episode_number > 0
+    )
+  )
 );
 
 alter table public.videos
   add column if not exists poster_url text;
+
+alter table public.videos
+  add column if not exists media_type text not null default 'film';
+
+alter table public.videos
+  add column if not exists series_id uuid
+    references public.video_series (id) on delete cascade;
+
+alter table public.videos
+  add column if not exists season_number integer;
+
+alter table public.videos
+  add column if not exists episode_number integer;
+
+alter table public.videos
+  drop constraint if exists videos_media_type_check;
+
+alter table public.videos
+  add constraint videos_media_type_check
+  check (media_type in ('film', 'episode'));
+
+alter table public.videos
+  drop constraint if exists videos_episode_metadata_check;
+
+alter table public.videos
+  add constraint videos_episode_metadata_check check (
+    (
+      media_type = 'film' and series_id is null
+      and season_number is null and episode_number is null
+    )
+    or
+    (
+      media_type = 'episode' and series_id is not null
+      and season_number is not null and season_number > 0
+      and episode_number is not null and episode_number > 0
+    )
+  );
 
 alter table public.videos
   add column if not exists description text not null default '';
@@ -183,6 +261,13 @@ alter table public.videos
 create index if not exists videos_type_created_idx
   on public.videos (type, created_at desc);
 
+create index if not exists videos_series_episode_idx
+  on public.videos (series_id, season_number, episode_number);
+
+create unique index if not exists videos_series_episode_unique_idx
+  on public.videos (series_id, season_number, episode_number)
+  where media_type = 'episode';
+
 alter table public.videos enable row level security;
 
 drop policy if exists "Anyone can read videos" on public.videos;
@@ -196,6 +281,33 @@ drop policy if exists "Users can remove their own videos" on public.videos;
 
 revoke all on public.videos from anon, authenticated;
 grant select on public.videos to authenticated;
+
+create or replace view public.video_catalog as
+select
+  public.videos.id,
+  public.videos.title,
+  public.videos.description,
+  public.videos.age_rating,
+  public.videos.poster_url,
+  public.videos.type,
+  public.videos.author_name,
+  public.videos.created_at,
+  public.videos.media_type,
+  public.videos.series_id,
+  public.videos.season_number,
+  public.videos.episode_number,
+  video_series.title as series_title,
+  video_series.description as series_description,
+  video_series.poster_url as series_poster_url
+from public.videos
+left join public.video_series on video_series.id = public.videos.series_id
+where public.videos.type = 'video';
+
+comment on view public.video_catalog is
+  'Public catalog metadata only; never expose video_url here.';
+
+revoke all on public.video_catalog from public, anon, authenticated;
+grant select on public.video_catalog to anon, authenticated;
 
 create table if not exists public.video_watch_progress (
   user_id uuid not null references auth.users (id) on delete cascade,
@@ -269,8 +381,32 @@ create table if not exists public.video_upload_sessions (
   description text not null default '',
   age_rating text not null default 'AL',
   tag text not null check (tag ~ '^[a-z0-9-]{1,70}$'),
+  media_type text not null default 'film'
+    check (media_type in ('film', 'episode')),
+  series_id uuid references public.video_series (id) on delete cascade,
+  series_title text,
+  series_description text not null default '',
+  season_number integer,
+  episode_number integer,
   expires_at timestamptz not null,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  constraint video_upload_sessions_episode_metadata_check check (
+    (media_type = 'film' and series_id is null and series_title is null and season_number is null and episode_number is null)
+    or
+    (
+      media_type = 'episode'
+      and season_number is not null and season_number > 0
+      and episode_number is not null and episode_number > 0
+      and (
+        (series_id is not null and series_title is null)
+        or (
+          series_id is null
+          and series_title is not null
+          and char_length(btrim(series_title)) between 1 and 120
+        )
+      )
+    )
+  )
 );
 
 alter table public.video_upload_sessions
@@ -287,11 +423,62 @@ alter table public.video_upload_sessions
   add column if not exists age_rating text not null default 'AL';
 
 alter table public.video_upload_sessions
+  add column if not exists media_type text not null default 'film';
+
+alter table public.video_upload_sessions
+  add column if not exists series_id uuid
+    references public.video_series (id) on delete cascade;
+
+alter table public.video_upload_sessions
+  add column if not exists series_title text;
+
+alter table public.video_upload_sessions
+  add column if not exists series_description text not null default '';
+
+alter table public.video_upload_sessions
+  add column if not exists season_number integer;
+
+alter table public.video_upload_sessions
+  add column if not exists episode_number integer;
+
+alter table public.video_upload_sessions
   drop constraint if exists video_upload_sessions_age_rating_check;
 
 alter table public.video_upload_sessions
   add constraint video_upload_sessions_age_rating_check
   check (age_rating in ('AL', '6', '9', '12', '16', '18'));
+
+alter table public.video_upload_sessions
+  drop constraint if exists video_upload_sessions_media_type_check;
+
+alter table public.video_upload_sessions
+  add constraint video_upload_sessions_media_type_check
+  check (media_type in ('film', 'episode'));
+
+alter table public.video_upload_sessions
+  drop constraint if exists video_upload_sessions_episode_metadata_check;
+
+alter table public.video_upload_sessions
+  add constraint video_upload_sessions_episode_metadata_check check (
+    (
+      media_type = 'film' and series_id is null and series_title is null
+      and season_number is null and episode_number is null
+    )
+    or
+    (
+      media_type = 'episode'
+      and season_number is not null and season_number > 0
+      and episode_number is not null and episode_number > 0
+      and (
+        (series_id is not null and series_title is null)
+        or (
+          series_id is null
+          and series_title is not null
+          and char_length(btrim(series_title)) between 1 and 120
+        )
+      )
+    )
+  );
 
 alter table public.video_upload_sessions enable row level security;
 
