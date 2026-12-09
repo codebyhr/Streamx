@@ -64,6 +64,17 @@
           <span class="account-info-name" id="account-info-name"></span>
           <span class="account-info-email" id="account-info-email"></span>
         </div>
+        <label class="visually-hidden" for="language-select">Taal / Language / Langue</label>
+        <select
+          id="language-select"
+          class="language-selector"
+          aria-label="Taal"
+          title="Taal wijzigen"
+        >
+          <option value="nl">Nederlands</option>
+          <option value="en">English</option>
+          <option value="fr">Français</option>
+        </select>
         <details id="account-panel" class="account-panel">
           <summary id="account-summary">Inloggen</summary>
           <div class="account-content">
@@ -578,6 +589,7 @@
     </main>
     <script src="./supabase-config.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="./app.js?v=3.10" defer></script>
+    <script src="./i18n.js?v=3" defer></script>
+    <script src="./app.js?v=3.11" defer></script>
   </body>
 </html>

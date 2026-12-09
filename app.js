@@ -96,6 +96,7 @@ const accountEmail = document.querySelector("#account-email");
 const accountPassword = document.querySelector("#account-password");
 const accountName = document.querySelector("#account-name");
 const installAppButton = document.querySelector("#install-app-button");
+const translate = (text) => window.streamxI18n?.translate(text) ?? text;
 const videoUploadAllowedEmail = "hendrikbrouns2@hotmail.com";
 const allowedAgeRatings = ["AL", "6", "9", "12", "16", "18"];
 const configuredUrl = window.STREAMX_SUPABASE_CONFIG?.url?.trim();
@@ -304,11 +305,12 @@ function updateDetailWatchButton(currentTime, duration) {
     currentTime > 5 &&
     currentTime < duration - 5
   ) {
-    videoDetailWatchButton.textContent =
-      `Kijk verder vanaf ${formatPlaybackTime(currentTime)}`;
+    videoDetailWatchButton.textContent = translate(
+      `Kijk verder vanaf ${formatPlaybackTime(currentTime)}`,
+    );
     return;
   }
-  videoDetailWatchButton.textContent = "Afspelen";
+  videoDetailWatchButton.textContent = translate("Afspelen");
 }
 
 function updateVideoCardResume(videoId, currentTime, duration) {
@@ -321,8 +323,9 @@ function updateVideoCardResume(videoId, currentTime, duration) {
     currentTime > 5 &&
     currentTime < duration - 5
   ) {
-    label.textContent =
-      `Verder kijken vanaf ${formatPlaybackTime(currentTime)}`;
+    label.textContent = translate(
+      `Verder kijken vanaf ${formatPlaybackTime(currentTime)}`,
+    );
     label.hidden = false;
   } else {
     label.hidden = true;
@@ -331,7 +334,7 @@ function updateVideoCardResume(videoId, currentTime, duration) {
 
 function refreshDetailWatchButton() {
   if (!currentUser) {
-    videoDetailWatchButton.textContent = "Inloggen om te kijken";
+    videoDetailWatchButton.textContent = translate("Inloggen om te kijken");
     return;
   }
   const saved = currentDetailVideo
@@ -347,9 +350,9 @@ function refreshDetailWatchButton() {
 function updateDetailWatchlistButton() {
   if (!currentDetailVideo) return;
   const isSaved = watchlistVideoIds.has(currentDetailVideo.id);
-  videoDetailWatchlistButton.textContent = isSaved
-    ? "✓ In mijn lijst"
-    : "＋ Mijn lijst";
+  videoDetailWatchlistButton.textContent = translate(
+    isSaved ? "✓ In mijn lijst" : "＋ Mijn lijst",
+  );
   videoDetailWatchlistButton.setAttribute("aria-pressed", String(isSaved));
 }
 
@@ -357,7 +360,9 @@ function updateWatchlistButtons(videoId) {
   const isSaved = watchlistVideoIds.has(videoId);
   for (const button of document.querySelectorAll(".video-watchlist-toggle")) {
     if (button.dataset.videoId !== videoId) continue;
-    button.textContent = isSaved ? "✓ In mijn lijst" : "＋ Mijn lijst";
+    button.textContent = translate(
+      isSaved ? "✓ In mijn lijst" : "＋ Mijn lijst",
+    );
     button.setAttribute("aria-pressed", String(isSaved));
   }
   if (currentDetailVideo?.id === videoId) updateDetailWatchlistButton();
@@ -427,15 +432,17 @@ function filterVideos() {
   }, 0);
   videosSearchEmpty.hidden = visibleVideoCount > 0;
   if (query) {
-    videosSearchEmpty.textContent =
+    videosSearchEmpty.textContent = translate(
       catalogMode === "films"
         ? "Geen films gevonden."
-        : "Geen series gevonden.";
+        : "Geen series gevonden.",
+    );
   } else {
-    videosSearchEmpty.textContent =
+    videosSearchEmpty.textContent = translate(
       catalogMode === "films"
         ? "Er zijn nog geen films beschikbaar."
-        : "Er zijn nog geen series beschikbaar.";
+        : "Er zijn nog geen series beschikbaar.",
+    );
   }
   updateVideoCarouselControls();
 }
@@ -485,15 +492,15 @@ function createVideoPlayer(video, sourceUrl) {
   playButton.className = "video-control-button video-play-button";
   playButton.type = "button";
   playButton.textContent = "▶";
-  playButton.setAttribute("aria-label", "Afspelen");
+  playButton.setAttribute("aria-label", translate("Afspelen"));
 
   const rewindButton = document.createElement("button");
   rewindButton.className =
     "video-control-button video-skip-button video-rewind-button";
   rewindButton.type = "button";
   rewindButton.textContent = "−10s";
-  rewindButton.setAttribute("aria-label", "10 seconden terug");
-  rewindButton.title = "10 seconden terug";
+  rewindButton.setAttribute("aria-label", translate("10 seconden terug"));
+  rewindButton.title = translate("10 seconden terug");
 
   const progress = document.createElement("input");
   progress.className = "video-progress";
@@ -501,15 +508,15 @@ function createVideoPlayer(video, sourceUrl) {
   progress.min = "0";
   progress.max = "1000";
   progress.value = "0";
-  progress.setAttribute("aria-label", "Voortgang video");
+  progress.setAttribute("aria-label", translate("Voortgang video"));
 
   const forwardButton = document.createElement("button");
   forwardButton.className =
     "video-control-button video-skip-button video-forward-button";
   forwardButton.type = "button";
   forwardButton.textContent = "+10s";
-  forwardButton.setAttribute("aria-label", "10 seconden verder");
-  forwardButton.title = "10 seconden verder";
+  forwardButton.setAttribute("aria-label", translate("10 seconden verder"));
+  forwardButton.title = translate("10 seconden verder");
 
   const timeLabel = document.createElement("span");
   timeLabel.className = "video-time";
@@ -520,8 +527,8 @@ function createVideoPlayer(video, sourceUrl) {
     "video-control-button video-fullscreen-button";
   fullscreenButton.type = "button";
   fullscreenButton.textContent = "⛶";
-  fullscreenButton.setAttribute("aria-label", "Volledig scherm");
-  fullscreenButton.title = "Volledig scherm";
+  fullscreenButton.setAttribute("aria-label", translate("Volledig scherm"));
+  fullscreenButton.title = translate("Volledig scherm");
 
   const status = document.createElement("p");
   status.className = "video-player-status";
@@ -540,7 +547,7 @@ function createVideoPlayer(video, sourceUrl) {
     playButton.textContent = media.paused ? "▶" : "Ⅱ";
     playButton.setAttribute(
       "aria-label",
-      media.paused ? "Afspelen" : "Pauzeren",
+      translate(media.paused ? "Afspelen" : "Pauzeren"),
     );
     rewindButton.disabled = !hasDuration;
     forwardButton.disabled = !hasDuration;
@@ -636,7 +643,9 @@ function createVideoPlayer(video, sourceUrl) {
 
   function updateFullscreenButton() {
     const fullscreen = isFullscreen();
-    const label = fullscreen ? "Volledig scherm verlaten" : "Volledig scherm";
+    const label = translate(
+      fullscreen ? "Volledig scherm verlaten" : "Volledig scherm",
+    );
     fullscreenButton.setAttribute("aria-label", label);
     fullscreenButton.title = label;
     if (fullscreen) {
@@ -658,10 +667,10 @@ function createVideoPlayer(video, sourceUrl) {
       } else if (media.webkitEnterFullscreen) {
         media.webkitEnterFullscreen();
       } else {
-        throw new Error("Fullscreen is niet beschikbaar.");
+        throw new Error(translate("Fullscreen is niet beschikbaar."));
       }
     } catch {
-      status.textContent = "Volledig scherm openen is niet gelukt.";
+      status.textContent = translate("Volledig scherm openen is niet gelukt.");
       status.hidden = false;
     }
   }
@@ -669,7 +678,7 @@ function createVideoPlayer(video, sourceUrl) {
   playButton.addEventListener("click", () => {
     if (media.paused) {
       media.play().catch(() => {
-        status.textContent = "Deze video kan niet worden afgespeeld.";
+        status.textContent = translate("Deze video kan niet worden afgespeeld.");
         status.hidden = false;
       });
     } else {
@@ -754,7 +763,7 @@ function createVideoPlayer(video, sourceUrl) {
     updateVideoCardResume(video.id, 0, 0);
   });
   media.addEventListener("error", () => {
-    status.textContent = "Deze video kan niet worden geladen.";
+    status.textContent = translate("Deze video kan niet worden geladen.");
     status.hidden = false;
   });
 
@@ -773,7 +782,8 @@ function createVideoPlayer(video, sourceUrl) {
 }
 
 function setAccountStatus(message, isError = false) {
-  accountStatus.textContent = message;
+  accountStatus.dataset.i18nMessage = message;
+  accountStatus.textContent = translate(message);
   accountStatus.dataset.error = String(isError);
 }
 
@@ -808,7 +818,7 @@ function renderAccount(user) {
       user.user_metadata?.display_name ||
       user.email?.split("@")[0] ||
       "Gebruiker";
-    accountSummary.textContent = `Account · ${displayName}`;
+    accountSummary.textContent = translate("Account · ") + displayName;
     accountInfoName.textContent = displayName;
     accountInfoEmail.textContent = user.email || "";
     accountInfoBar.hidden = false;
@@ -818,7 +828,7 @@ function renderAccount(user) {
     newRecoveryCodeButton.hidden = false;
     signOutButton.hidden = false;
     accountPanel.open = false;
-    heroActionButton.textContent = "Naar mijn aanbod";
+    heroActionButton.textContent = translate("Naar mijn aanbod");
     setAccountStatus("Je bent ingelogd. Veel kijkplezier!");
   } else {
     if (addVideoDialog.open) addVideoDialog.close();
@@ -826,7 +836,7 @@ function renderAccount(user) {
     videoDetailPlayer.replaceChildren();
     videoDetailPlayer.hidden = true;
     videoRelatedList.replaceChildren();
-    accountSummary.textContent = "Inloggen";
+    accountSummary.textContent = translate("Inloggen");
     accountInfoBar.hidden = true;
     accountFields.hidden = false;
     signInButton.hidden = false;
@@ -834,7 +844,7 @@ function renderAccount(user) {
     newRecoveryCodeButton.hidden = true;
     signOutButton.hidden = true;
     accountPanel.open = false;
-    heroActionButton.textContent = "Films ontdekken";
+    heroActionButton.textContent = translate("Films ontdekken");
     videosList.replaceChildren();
     videoCards.length = 0;
     catalogCards.length = 0;
@@ -853,7 +863,8 @@ function openAccountPanel() {
 }
 
 function setVideoSaveStatus(message, isError = false) {
-  videoSaveStatus.textContent = message;
+  videoSaveStatus.dataset.i18nMessage = message;
+  videoSaveStatus.textContent = translate(message);
   videoSaveStatus.dataset.error = String(isError);
 }
 
@@ -878,11 +889,11 @@ function isPublicGitHubReleaseAssetUrl(value, extensionPattern) {
 function refreshSeriesChoiceOptions() {
   const selectedSeriesId = newSeriesChoice.value;
   const options = [
-    new Option("Kies een serie", ""),
+    new Option(translate("Kies een serie"), ""),
     ...[...videoSeriesById.values()]
       .sort((left, right) => left.title.localeCompare(right.title, "nl"))
       .map((series) => new Option(series.title, series.id)),
-    new Option("＋ Nieuwe serie", "__new__"),
+    new Option(translate("＋ Nieuwe serie"), "__new__"),
   ];
   newSeriesChoice.replaceChildren(...options);
   if ([...newSeriesChoice.options].some((option) => option.value === selectedSeriesId)) {
@@ -902,22 +913,22 @@ function updateUploadTypeFields() {
   newVideoPosterUrl.required = isNewSeries;
   newSeasonNumber.required = isEpisode;
   newEpisodeNumber.required = isEpisode;
-  newVideoTitleLabel.textContent = isEpisode
+  newVideoTitleLabel.textContent = translate(isEpisode
     ? "Afleveringstitel"
-    : "Filmtitel";
-  newVideoDescriptionLabel.textContent = isEpisode
+    : "Filmtitel");
+  newVideoDescriptionLabel.textContent = translate(isEpisode
     ? "Beschrijving van de aflevering"
-    : "Beschrijving van de film";
-  newVideoPosterLabel.textContent = isNewSeries
+    : "Beschrijving van de film");
+  newVideoPosterLabel.textContent = translate(isNewSeries
     ? "Serieafbeelding URL (verplicht)"
     : isEpisode
       ? "Poster-afbeelding URL (optioneel)"
-      : "Poster-afbeelding URL (optioneel)";
-  newVideoPosterHelp.textContent = isNewSeries
+      : "Poster-afbeelding URL (optioneel)");
+  newVideoPosterHelp.textContent = translate(isNewSeries
     ? "Plak een directe publieke JPG-, PNG- of WebP-link voor de serie."
     : isEpisode
       ? "Optioneel. Zonder poster gebruikt de aflevering de serieafbeelding."
-      : "Plak een directe publieke JPG-, PNG- of WebP-link (optioneel).";
+      : "Plak een directe publieke JPG-, PNG- of WebP-link (optioneel).");
 }
 
 function setVideoSaveBusy(isBusy) {
@@ -1328,7 +1339,10 @@ function createVideoCard(item) {
   const openButton = document.createElement("button");
   openButton.className = "video-card-open";
   openButton.type = "button";
-  openButton.setAttribute("aria-label", `Details bekijken: ${item.title}`);
+  openButton.setAttribute(
+    "aria-label",
+    translate(`Details bekijken: ${item.title}`),
+  );
   openButton.addEventListener("click", () => navigateToVideo(item.id));
 
   const posterUrl = item.poster_url || item.series_poster_url;
@@ -1360,8 +1374,8 @@ function createVideoCard(item) {
   heading.append(title, ageRating);
   const description = document.createElement("p");
   description.className = "video-card-description";
-  description.textContent =
-    item.description || "Bekijk de details van deze video.";
+  description.textContent = item.description ||
+    translate("Bekijk de details van deze video.");
   const resumeLabel = document.createElement("p");
   resumeLabel.className = "video-card-resume";
   resumeLabel.hidden = true;
@@ -1370,9 +1384,9 @@ function createVideoCard(item) {
   watchlistButton.type = "button";
   watchlistButton.dataset.videoId = item.id;
   const isSaved = watchlistVideoIds.has(item.id);
-  watchlistButton.textContent = isSaved
-    ? "✓ In mijn lijst"
-    : "＋ Mijn lijst";
+  watchlistButton.textContent = translate(
+    isSaved ? "✓ In mijn lijst" : "＋ In mijn lijst",
+  );
   watchlistButton.setAttribute("aria-pressed", String(isSaved));
   watchlistButton.hidden = !currentUser;
   watchlistButton.addEventListener("click", () =>
@@ -1386,8 +1400,9 @@ function createVideoCard(item) {
     savedProgress &&
     savedProgress.currentTime < savedProgress.duration - 5
   ) {
-    resumeLabel.textContent =
-      `Verder kijken vanaf ${formatPlaybackTime(savedProgress.currentTime)}`;
+    resumeLabel.textContent = translate(
+      `Verder kijken vanaf ${formatPlaybackTime(savedProgress.currentTime)}`,
+    );
     resumeLabel.hidden = false;
   }
   return card;
@@ -1433,7 +1448,10 @@ function createSeriesCard(series) {
   const openButton = document.createElement("button");
   openButton.className = "video-card-open";
   openButton.type = "button";
-  openButton.setAttribute("aria-label", `Serie bekijken: ${series.title}`);
+  openButton.setAttribute(
+    "aria-label",
+    translate(`Serie bekijken: ${series.title}`),
+  );
   openButton.addEventListener("click", () => navigateToSeries(series.id));
   if (series.poster_url) {
     const poster = document.createElement("img");
@@ -1465,7 +1483,8 @@ function createSeriesCard(series) {
   const description = document.createElement("p");
   description.className = "video-card-description";
   description.textContent =
-    series.description || `${series.episodes.length} afleveringen`;
+    series.description ||
+    `${series.episodes.length} ${translate("Afleveringen").toLowerCase()}`;
   card.append(openButton, heading, description);
   return card;
 }
@@ -1476,18 +1495,20 @@ function renderCatalog() {
   for (const entry of videoCards) entry.card = null;
 
   const isFilmCatalog = catalogMode === "films";
-  catalogHeading.textContent = isFilmCatalog ? "Films" : "Series";
-  catalogKicker.textContent = isFilmCatalog ? "Films om te ontdekken" : "Series om te volgen";
-  searchInput.placeholder = isFilmCatalog
+  catalogHeading.textContent = translate(isFilmCatalog ? "Films" : "Series");
+  catalogKicker.textContent = translate(
+    isFilmCatalog ? "Films om te ontdekken" : "Series om te volgen",
+  );
+  searchInput.placeholder = translate(isFilmCatalog
     ? "Zoek films op titel..."
-    : "Zoek series op titel...";
+    : "Zoek series op titel...");
   searchInput.setAttribute(
     "aria-label",
-    isFilmCatalog ? "Zoek films op titel" : "Zoek series op titel",
+    translate(isFilmCatalog ? "Zoek films op titel" : "Zoek series op titel"),
   );
-  videosSearchEmpty.textContent = isFilmCatalog
+  videosSearchEmpty.textContent = translate(isFilmCatalog
     ? "Geen films gevonden."
-    : "Geen series gevonden.";
+    : "Geen series gevonden.");
 
   if (isFilmCatalog) {
     for (const entry of videoCards) {
@@ -1551,15 +1572,15 @@ function renderVideoDetail(item) {
   videoDetailTitle.textContent = item.title;
   videoDetailAuthor.textContent =
     item.media_type === "episode"
-      ? `${item.series_title} · Seizoen ${item.season_number}, aflevering ${item.episode_number}`
-      : "Toegevoegd aan Streamx";
+      ? `${item.series_title} · ${translate("Seizoen")} ${item.season_number}, ${translate("Aflevering").toLowerCase()} ${item.episode_number}`
+      : translate("Toegevoegd aan Streamx");
   videoDetailBack.href =
     item.media_type === "episode" && item.series_id
       ? `#series/${encodeURIComponent(item.series_id)}`
       : "#films";
   videoDetailAgeRating.textContent = formatAgeRating(item.age_rating);
-  videoDetailDescription.textContent =
-    item.description || "Voor deze video is nog geen beschrijving toegevoegd.";
+  videoDetailDescription.textContent = item.description ||
+    translate("Voor deze video is nog geen beschrijving toegevoegd.");
   videoDetailWatchlistButton.hidden = !currentUser;
   const backdropUrl = item.backdrop_url ||
     (item.media_type === "episode" ? item.series_backdrop_url : null) ||
@@ -1589,7 +1610,10 @@ function renderVideoDetail(item) {
     const button = document.createElement("button");
     button.className = "video-related-card";
     button.type = "button";
-    button.setAttribute("aria-label", `Details bekijken: ${relatedVideo.title}`);
+    button.setAttribute(
+      "aria-label",
+      translate(`Details bekijken: ${relatedVideo.title}`),
+    );
     button.addEventListener("click", () => navigateToVideo(relatedVideo.id));
     const preview = document.createElement("span");
     preview.className = "video-related-poster";
@@ -1622,8 +1646,8 @@ function renderSeriesDetail(series) {
   seriesDetailPage.hidden = false;
   seriesDetailTitle.textContent = series.title;
   seriesDetailBack.href = "#series";
-  seriesDetailDescription.textContent =
-    series.description || "Bekijk alle seizoenen en afleveringen van deze serie.";
+  seriesDetailDescription.textContent = series.description ||
+    translate("Bekijk alle seizoenen en afleveringen van deze serie.");
   const backdropUrl = series.backdrop_url || series.poster_url;
   if (backdropUrl) {
     seriesDetailPoster.src = backdropUrl;
@@ -1647,7 +1671,7 @@ function renderSeriesDetail(series) {
     const season = document.createElement("section");
     season.className = "series-season";
     const heading = document.createElement("h2");
-    heading.textContent = `Seizoen ${seasonNumber}`;
+    heading.textContent = `${translate("Seizoen")} ${seasonNumber}`;
     const episodeList = document.createElement("div");
     episodeList.className = "series-episode-list";
 
@@ -1659,7 +1683,7 @@ function renderSeriesDetail(series) {
       button.type = "button";
       button.setAttribute(
         "aria-label",
-        `Aflevering ${episode.episode_number} bekijken: ${episode.title}`,
+        `${translate("Aflevering")} ${episode.episode_number}${translate(" bekijken: ")}${episode.title}`,
       );
       button.addEventListener("click", () => navigateToVideo(episode.id));
       const image = document.createElement("img");
@@ -1673,7 +1697,8 @@ function renderSeriesDetail(series) {
       content.className = "series-episode-content";
       const number = document.createElement("span");
       number.className = "series-episode-number";
-      number.textContent = `Aflevering ${episode.episode_number}`;
+      number.textContent =
+        `${translate("Aflevering")} ${episode.episode_number}`;
       const title = document.createElement("strong");
       title.textContent = episode.title;
       const description = document.createElement("span");
@@ -2394,6 +2419,67 @@ if (supabaseClient) {
     }, 0);
   });
 }
+
+document.addEventListener("streamx:languagechange", () => {
+  updateUploadTypeFields();
+  heroActionButton.textContent = translate(
+    currentUser ? "Naar mijn aanbod" : "Films ontdekken",
+  );
+  if (currentUser) {
+    const displayName =
+      currentUser.user_metadata?.display_name ||
+      currentUser.email?.split("@")[0] ||
+      "Gebruiker";
+    accountSummary.textContent = translate("Account · ") + displayName;
+  }
+  if (accountStatus.dataset.i18nMessage) {
+    accountStatus.textContent = translate(accountStatus.dataset.i18nMessage);
+  }
+  if (videoSaveStatus.dataset.i18nMessage) {
+    videoSaveStatus.textContent = translate(videoSaveStatus.dataset.i18nMessage);
+  }
+  const player = videoDetailPlayer.querySelector(".video-player");
+  if (player) {
+    const media = player.querySelector("video");
+    const playButton = player.querySelector(".video-play-button");
+    playButton?.setAttribute(
+      "aria-label",
+      translate(media.paused ? "Afspelen" : "Pauzeren"),
+    );
+    player.querySelector(".video-rewind-button")?.setAttribute(
+      "aria-label",
+      translate("10 seconden terug"),
+    );
+    player.querySelector(".video-rewind-button")?.setAttribute(
+      "title",
+      translate("10 seconden terug"),
+    );
+    player.querySelector(".video-forward-button")?.setAttribute(
+      "aria-label",
+      translate("10 seconden verder"),
+    );
+    player.querySelector(".video-forward-button")?.setAttribute(
+      "title",
+      translate("10 seconden verder"),
+    );
+    const fullscreenLabel = document.fullscreenElement === player
+      ? "Volledig scherm verlaten"
+      : "Volledig scherm";
+    player.querySelector(".video-fullscreen-button")?.setAttribute(
+      "aria-label",
+      translate(fullscreenLabel),
+    );
+    player.querySelector(".video-fullscreen-button")?.setAttribute(
+      "title",
+      translate(fullscreenLabel),
+    );
+    player.querySelector(".video-progress")?.setAttribute(
+      "aria-label",
+      translate("Voortgang video"),
+    );
+  }
+  renderPageRoute();
+});
 
 loadAuthSession();
 

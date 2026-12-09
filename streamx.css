@@ -129,6 +129,35 @@ button {
   gap: 12px;
 }
 
+.language-selector {
+  min-height: 42px;
+  max-width: 116px;
+  padding: 8px 10px;
+  border: 1px solid #ffffff2b;
+  border-radius: 9px;
+  background: #ffffff10;
+  color: #f5f2f7;
+  font: inherit;
+  font-size: 0.86rem;
+}
+
+.language-selector option {
+  background: #140c19;
+  color: #fff;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .account-info-bar {
   display: flex;
   flex-wrap: wrap;
