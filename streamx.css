@@ -234,7 +234,13 @@ main {
   overflow: hidden;
   border-bottom: 1px solid #ffffff12;
   background:
-    linear-gradient(90deg, #0d0c1d 2%, #0d0c1ded 30%, #0d0c1d80 61%, #0d0c1d27 100%),
+    linear-gradient(
+      90deg,
+      #0d0c1d 2%,
+      #0d0c1ded 30%,
+      #0d0c1d80 61%,
+      #0d0c1d27 100%
+    ),
     radial-gradient(ellipse at 78% 39%, #4a25aa52 0, transparent 33%),
     radial-gradient(ellipse at 92% 91%, #1b499c5c 0, transparent 46%),
     linear-gradient(122deg, #110f24 0%, #161436 50%, #19214d 100%);
@@ -338,8 +344,7 @@ main {
   border-radius: 48% 48% 24% 24% / 52% 52% 19% 19%;
   background:
     radial-gradient(ellipse at 50% 58%, #ff32c24d 0, transparent 51%),
-    linear-gradient(145deg, #ffffff12, #ffffff02 47%, #c629b329),
-    #1b1024a8;
+    linear-gradient(145deg, #ffffff12, #ffffff02 47%, #c629b329), #1b1024a8;
   box-shadow:
     0 35px 100px #050208a8,
     inset 0 0 80px #ff42c41c;
@@ -444,8 +449,7 @@ main {
   border: 1px solid #ffffff24;
   border-radius: 20px;
   background:
-    radial-gradient(ellipse at 100% 0, #e600a91a, transparent 55%),
-    #140c19;
+    radial-gradient(ellipse at 100% 0, #e600a91a, transparent 55%), #140c19;
   color: #f7f5fa;
   box-shadow: 0 30px 100px #000b;
 }
@@ -611,7 +615,7 @@ main {
   place-items: center;
   border: 1px solid #ffffff3b;
   border-radius: 50%;
-  background: #160c20eF;
+  background: #160c20ef;
   color: #fff;
   box-shadow: 0 8px 26px #0009;
   cursor: pointer;
@@ -840,6 +844,46 @@ main {
   object-fit: contain;
 }
 
+.video-loading {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #fff;
+  font-size: 0.9rem;
+  transform: translate(-50%, -50%);
+  mix-blend-mode: difference;
+}
+
+.video-loading[hidden] {
+  display: none;
+}
+
+.video-loading::before {
+  width: 22px;
+  height: 22px;
+  border: 3px solid #ffffff55;
+  border-top-color: var(--accent-bright);
+  border-radius: 50%;
+  animation: video-loading-spin 750ms linear infinite;
+  content: "";
+}
+
+@keyframes video-loading-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .video-loading::before {
+    animation-duration: 2s;
+  }
+}
+
 .video-controls {
   position: absolute;
   z-index: 1;
@@ -1038,8 +1082,7 @@ main {
   max-width: none;
   padding: clamp(12px, 2vw, 32px);
   background:
-    radial-gradient(ellipse at 50% 0, #42152b35, transparent 38rem),
-    #050507;
+    radial-gradient(ellipse at 50% 0, #42152b35, transparent 38rem), #050507;
 }
 
 .video-player:fullscreen::backdrop {
@@ -1095,7 +1138,13 @@ main {
   min-height: min(72vh, 720px);
   overflow: hidden;
   background:
-    linear-gradient(90deg, #100817 0%, #100817e8 34%, #10081778 72%, #1008174d 100%),
+    linear-gradient(
+      90deg,
+      #100817 0%,
+      #100817e8 34%,
+      #10081778 72%,
+      #1008174d 100%
+    ),
     radial-gradient(ellipse at 75% 30%, #e600a93b, transparent 48%),
     linear-gradient(125deg, #1d1028, #100817 62%, #32143a);
 }
@@ -1244,7 +1293,13 @@ main {
   min-height: min(72vh, 720px);
   overflow: hidden;
   background:
-    linear-gradient(90deg, #100817 0%, #100817e8 34%, #10081778 72%, #1008174d 100%),
+    linear-gradient(
+      90deg,
+      #100817 0%,
+      #100817e8 34%,
+      #10081778 72%,
+      #1008174d 100%
+    ),
     radial-gradient(ellipse at 75% 30%, #e600a93b, transparent 48%),
     linear-gradient(125deg, #1d1028, #100817 62%, #32143a);
 }

@@ -534,6 +534,11 @@ function createVideoPlayer(video, sourceUrl) {
   status.className = "video-player-status";
   status.setAttribute("role", "status");
   status.hidden = true;
+  const loadingIndicator = document.createElement("div");
+  loadingIndicator.className = "video-loading";
+  loadingIndicator.setAttribute("role", "status");
+  loadingIndicator.textContent = translate("Video laden...");
+  loadingIndicator.hidden = true;
   let videoFullscreen = false;
   let controlsHideTimer = 0;
   let lastPointerType = "";
@@ -678,6 +683,7 @@ function createVideoPlayer(video, sourceUrl) {
   playButton.addEventListener("click", () => {
     if (media.paused) {
       media.play().catch(() => {
+        loadingIndicator.hidden = true;
         status.textContent = translate("Deze video kan niet worden afgespeeld.");
         status.hidden = false;
       });
@@ -762,7 +768,17 @@ function createVideoPlayer(video, sourceUrl) {
     updateDetailWatchButton(0, 0);
     updateVideoCardResume(video.id, 0, 0);
   });
+  media.addEventListener("waiting", () => {
+    loadingIndicator.hidden = false;
+  });
+  media.addEventListener("playing", () => {
+    loadingIndicator.hidden = true;
+  });
+  media.addEventListener("pause", () => {
+    loadingIndicator.hidden = true;
+  });
   media.addEventListener("error", () => {
+    loadingIndicator.hidden = true;
     status.textContent = translate("Deze video kan niet worden geladen.");
     status.hidden = false;
   });
@@ -775,7 +791,7 @@ function createVideoPlayer(video, sourceUrl) {
     timeLabel,
     fullscreenButton,
   );
-  player.append(media, controls, status);
+  player.append(media, loadingIndicator, controls, status);
   saveActivePlaybackPosition = () => savePlaybackProgress(true);
   updateControls();
   return player;
@@ -1835,6 +1851,8 @@ function playCurrentDetailVideo() {
   const media = player.querySelector("video");
   if (media.ended) media.currentTime = 0;
   media.play().catch(() => {
+    const loadingIndicator = player.querySelector(".video-loading");
+    loadingIndicator.hidden = true;
     const status = player.querySelector(".video-player-status");
     status.textContent = "Deze video kan niet worden afgespeeld.";
     status.hidden = false;
