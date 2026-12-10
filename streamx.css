@@ -85,7 +85,10 @@ button {
 }
 
 .brand-name span {
-  color: var(--accent);
+  background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
 .primary-nav {
