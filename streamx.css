@@ -234,10 +234,10 @@ main {
   overflow: hidden;
   border-bottom: 1px solid #ffffff12;
   background:
-    linear-gradient(90deg, #100817 2%, #100817ed 30%, #10081780 61%, #10081727 100%),
-    radial-gradient(ellipse at 78% 39%, #d914ad52 0, transparent 33%),
-    radial-gradient(ellipse at 92% 91%, #4f24785c 0, transparent 46%),
-    linear-gradient(122deg, #1d1028 0%, #170d20 50%, #31143a 100%);
+    linear-gradient(90deg, #0d0c1d 2%, #0d0c1ded 30%, #0d0c1d80 61%, #0d0c1d27 100%),
+    radial-gradient(ellipse at 78% 39%, #4a25aa52 0, transparent 33%),
+    radial-gradient(ellipse at 92% 91%, #1b499c5c 0, transparent 46%),
+    linear-gradient(122deg, #110f24 0%, #161436 50%, #19214d 100%);
 }
 
 .hero::before,
