@@ -1848,6 +1848,13 @@ function playCurrentDetailVideo() {
     }
   }
   videoDetailPlayer.hidden = false;
+    if (window.umami && video) {
+    umami.track("Video gestart", {
+      titel: video.title || "Onbekend",
+      type: video.type || "video"
+    });
+  }
+
   const media = player.querySelector("video");
   if (media.ended) media.currentTime = 0;
   media.play().catch(() => {
