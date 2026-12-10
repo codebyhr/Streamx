@@ -1963,3 +1963,76 @@ main {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* =====================================
+   SMART TV SUPPORT
+===================================== */
+
+/* Alleen actief in TV-modus */
+body.tv-mode :focus {
+  outline: none !important;
+}
+
+/* Duidelijke selectie */
+body.tv-mode :focus-visible,
+body.tv-mode .tv-focusable:focus {
+  outline: 4px solid #ffffff !important;
+  outline-offset: 5px !important;
+
+  box-shadow:
+    0 0 0 7px rgba(255, 255, 255, 0.18),
+    0 0 25px rgba(255, 255, 255, 0.65) !important;
+
+  transform: scale(1.055);
+  z-index: 999 !important;
+
+  position: relative;
+
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease;
+
+  border-radius: 12px;
+}
+
+/* Filmkaarten extra duidelijk */
+body.tv-mode .video-card:focus,
+body.tv-mode .video-card.tv-focusable:focus {
+  outline: 4px solid white !important;
+  outline-offset: 5px !important;
+
+  box-shadow:
+    0 0 18px rgba(255, 255, 255, 0.8),
+    0 0 35px rgba(255, 255, 255, 0.35) !important;
+
+  transform: scale(1.055);
+  z-index: 999 !important;
+}
+
+/* Vloeiende beweging */
+body.tv-mode .tv-focusable,
+body.tv-mode button,
+body.tv-mode a {
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+/* Focus boven andere kaarten tonen */
+body.tv-mode .video-card:focus {
+  z-index: 999 !important;
+}
+
+/* STREAMX - DUIDELIJKE TV-SELECTIE */
+body.tv-mode :focus,
+body.tv-mode :focus-visible,
+body.tv-mode .tv-focusable:focus {
+  outline: 4px solid #ffffff !important;
+  outline-offset: 5px !important;
+  box-shadow:
+    0 0 0 3px #8b5cf6,
+    0 0 18px rgba(139, 92, 246, 0.9) !important;
+  transform: scale(1.04);
+  position: relative;
+  z-index: 9999;
+}

@@ -37,7 +37,12 @@
       content="https://codebyhr.github.io/Streamx/icon-512.png?v=3"
     />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="icon" type="image/png" sizes="192x192" href="./icon-512.png?v=3" />
+    <link
+      rel="icon"
+      type="image/png"
+      sizes="192x192"
+      href="./icon-512.png?v=3"
+    />
     <link rel="apple-touch-icon" href="./icon-512.png?v=3" />
     <link rel="stylesheet" href="./streamx.css?v=3.2" />
   </head>
@@ -49,12 +54,8 @@
       </a>
       <nav class="primary-nav" aria-label="Hoofdnavigatie">
         <a class="nav-link is-active" href="#home" aria-current="page">Home</a>
-        <a class="nav-link" id="films-nav-link" href="#films">
-          Films
-        </a>
-        <a class="nav-link" id="series-nav-link" href="#series">
-          Series
-        </a>
+        <a class="nav-link" id="films-nav-link" href="#films"> Films </a>
+        <a class="nav-link" id="series-nav-link" href="#series"> Series </a>
         <a class="nav-link" id="watchlist-nav-link" href="#my-list" hidden>
           Mijn lijst
         </a>
@@ -64,7 +65,9 @@
           <span class="account-info-name" id="account-info-name"></span>
           <span class="account-info-email" id="account-info-email"></span>
         </div>
-        <label class="visually-hidden" for="language-select">Taal / Language / Langue</label>
+        <label class="visually-hidden" for="language-select"
+          >Taal / Language / Langue</label
+        >
         <select
           id="language-select"
           class="language-selector"
@@ -399,7 +402,8 @@
             <p class="hero-kicker">Alleen voor beheer</p>
             <h2 id="add-video-title">Film of aflevering toevoegen</h2>
             <p>
-              Plak de directe URL's. Streamx slaat alleen de links en gegevens op.
+              Plak de directe URL's. Streamx slaat alleen de links en gegevens
+              op.
             </p>
           </div>
           <label for="new-content-type">Wat voeg je toe?</label>
@@ -407,7 +411,11 @@
             <option value="film" selected>Film</option>
             <option value="episode">Aflevering van een serie</option>
           </select>
-          <div id="series-upload-fields" class="upload-conditional-fields" hidden>
+          <div
+            id="series-upload-fields"
+            class="upload-conditional-fields"
+            hidden
+          >
             <label for="new-series-choice">Serie</label>
             <select id="new-series-choice" name="series_id">
               <option value="">Kies een serie</option>
@@ -441,7 +449,9 @@
                 maxlength="120"
                 autocomplete="off"
               />
-              <label for="new-series-description">Beschrijving van de serie</label>
+              <label for="new-series-description"
+                >Beschrijving van de serie</label
+              >
               <textarea
                 id="new-series-description"
                 name="series_description"
@@ -449,7 +459,8 @@
                 rows="3"
               ></textarea>
               <p class="upload-help">
-                De serieafbeelding en beschrijving zijn zichtbaar op de seriepagina.
+                De serieafbeelding en beschrijving zijn zichtbaar op de
+                seriepagina.
               </p>
             </div>
             <div
@@ -477,7 +488,9 @@
               />
             </div>
           </div>
-          <label id="new-video-title-label" for="new-video-title">Filmtitel</label>
+          <label id="new-video-title-label" for="new-video-title"
+            >Filmtitel</label
+          >
           <input
             id="new-video-title"
             name="title"
@@ -512,7 +525,9 @@
             <option value="18">18+</option>
           </select>
           <p class="upload-help">Kies de aanbevolen minimumleeftijd.</p>
-          <label for="new-video-url">Directe MP4-link (GitHub Release URL)</label>
+          <label for="new-video-url"
+            >Directe MP4-link (GitHub Release URL)</label
+          >
           <input
             id="new-video-url"
             name="video_url"
@@ -551,8 +566,8 @@
               placeholder="https://github.com/.../releases/download/.../film.webp"
             />
             <p class="upload-help">
-              Gebruik een brede afbeelding voor de filmdetailpagina; zonder
-              deze link wordt de poster gebruikt.
+              Gebruik een brede afbeelding voor de filmdetailpagina; zonder deze
+              link wordt de poster gebruikt.
             </p>
           </div>
           <p
@@ -591,5 +606,6 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="./i18n.js?v=3" defer></script>
     <script src="./app.js?v=3.11" defer></script>
+    <script src="tv-remote.js"></script>
   </body>
 </html>
