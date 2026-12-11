@@ -1,4 +1,4 @@
-const CACHE_NAME = "streamx-shell-v44";
+const CACHE_NAME = "streamx-shell-v43";
 const APP_SHELL = [
   "./",
   "./index.html",
