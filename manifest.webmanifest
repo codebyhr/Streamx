@@ -26,21 +26,21 @@
   "screenshots": [
     {
       "src": "./screenshot-wide.png",
-      "sizes": "1920x1080",
+      "sizes": "1366x768",
       "type": "image/png",
       "form_factor": "wide",
       "label": "Streamx Home Screen on Desktop and TV"
     },
     {
       "src": "./screenshot-wide1.png",
-      "sizes": "1920x1080",
+      "sizes": "1366x768",
       "type": "image/png",
       "form_factor": "wide",
       "label": "Discover Movies and Series on Streamx"
     },
     {
       "src": "./screenshot-wide2.png",
-      "sizes": "1920x1080",
+      "sizes": "1366x768",
       "type": "image/png",
       "form_factor": "wide",
       "label": "Streamx Watchlist and Details"
