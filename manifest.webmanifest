@@ -22,5 +22,49 @@
       "type": "image/png",
       "purpose": "any"
     }
+  ],
+  "screenshots": [
+    {
+      "src": "./screenshot-wide.png",
+      "sizes": "1920x1080",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Streamx Home Screen on Desktop and TV"
+    },
+    {
+      "src": "./screenshot-wide1.png",
+      "sizes": "1920x1080",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Discover Movies and Series on Streamx"
+    },
+    {
+      "src": "./screenshot-wide2.png",
+      "sizes": "1920x1080",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Streamx Watchlist and Details"
+    },
+    {
+      "src": "./screenshot-mobile.png",
+      "sizes": "720x1280",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Streamx Mobile Home Screen"
+    },
+    {
+      "src": "./screenshot-mobile1.png",
+      "sizes": "720x1280",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Discover Movies and Series on Mobile"
+    },
+    {
+      "src": "./screenshot-mobile2.png",
+      "sizes": "720x1280",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Streamx Mobile Watchlist"
+    }
   ]
 }
