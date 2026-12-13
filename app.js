@@ -96,6 +96,7 @@ const accountEmail = document.querySelector("#account-email");
 const accountPassword = document.querySelector("#account-password");
 const accountName = document.querySelector("#account-name");
 const installAppButton = document.querySelector("#install-app-button");
+const footerLicense = document.querySelector("#footer-license");
 const translate = (text) => window.streamxI18n?.translate(text) ?? text;
 const videoUploadAllowedEmail = "hendrikbrouns2@hotmail.com";
 const allowedAgeRatings = ["AL", "6", "9", "12", "16", "18"];
@@ -1611,6 +1612,13 @@ function renderVideoDetail(item) {
   }
   refreshDetailWatchButton();
   updateDetailWatchlistButton();
+    if (footerLicense) {
+    const isBlender = item.description?.toLowerCase().includes("blender");
+    footerLicense.innerHTML = isBlender
+      ? 'Bron: Blender Foundation (<a href="https://creativecommons.org" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>)'
+      : "";
+  }
+
 
   const relatedVideos = videoCards
     .map(({ video }) => video)
@@ -1749,6 +1757,7 @@ function updateActiveNavigation(activeNav) {
 }
 
 function renderPageRoute() {
+    if (footerLicense) footerLicense.innerHTML = "";
   if (window.location.hash === "#my-list" && !currentUser) {
     window.location.hash = "#films";
     return;
