@@ -47,21 +47,21 @@
     },
     {
       "src": "./screenshot-mobile.png",
-      "sizes": "720x1280",
+      "sizes": "1080x2340",
       "type": "image/jpeg",
       "form_factor": "narrow",
       "label": "Streamx Mobile Home Screen"
     },
     {
       "src": "./screenshot-mobile1.png",
-      "sizes": "720x1280",
+      "sizes": "1080x2340",
       "type": "image/jpeg",
       "form_factor": "narrow",
       "label": "Discover Movies and Series on Mobile"
     },
     {
       "src": "./screenshot-mobile2.png",
-      "sizes": "720x1280",
+      "sizes": "1080x2340",
       "type": "image/jpeg",
       "form_factor": "narrow",
       "label": "Streamx Mobile Watchlist"
