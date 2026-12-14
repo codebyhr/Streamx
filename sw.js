@@ -1,11 +1,11 @@
-const CACHE_NAME = "streamx-shell-v43";
+const CACHE_NAME = "siviu-shell-v43";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
   "./icon-512.png?v=3",
   "./supabase-config.js",
-  "./streamx.css?v=3.2",
+  "./siviu.css?v=3.2",
   "./i18n.js?v=3",
   "./app.js?v=3.11",
 ];
@@ -28,7 +28,7 @@ self.addEventListener("activate", (event) => {
           cacheNames
             .filter(
               (cacheName) =>
-                (cacheName.startsWith("streamx-shell-") ||
+                (cacheName.startsWith("siviu-shell-") ||
                   cacheName.startsWith("mijn-videos-shell-")) &&
                 cacheName !== CACHE_NAME,
             )
