@@ -642,8 +642,15 @@ function createVideoPlayer(video, sourceUrl) {
   }
 
 
-  function hideControls() {
+    function hideControls() {
     clearControlsHideTimer();
+    const focusedElement = document.activeElement;
+    if (
+      player.contains(focusedElement) &&
+      typeof focusedElement.blur === "function"
+    ) {
+      focusedElement.blur();
+    }
     player.classList.remove("is-controls-visible");
     player.classList.toggle("is-controls-hidden", isFullscreen());
   }
@@ -655,10 +662,9 @@ function createVideoPlayer(video, sourceUrl) {
     );
     fullscreenButton.setAttribute("aria-label", label);
     fullscreenButton.title = label;
-       if (fullscreen) {
+    if (fullscreen) {
       showControls(true);
     } else {
-
       clearControlsHideTimer();
       player.classList.remove("is-controls-visible", "is-controls-hidden");
     }
@@ -682,6 +688,53 @@ function createVideoPlayer(video, sourceUrl) {
       status.hidden = false;
     }
   }
+
+  playButton.addEventListener("click", () => {
+    if (media.paused) {
+      media.play().catch(() => {
+        loadingIndicator.hidden = true;
+        status.textContent = translate("Deze video kan niet worden afgespeeld.");
+        status.hidden = false;
+      });
+    } else {
+      media.pause();
+    }
+  });
+  rewindButton.addEventListener("click", () => seekBy(-10));
+  forwardButton.addEventListener("click", () => seekBy(10));
+  fullscreenButton.addEventListener("click", toggleFullscreen);
+  player.addEventListener("fullscreenchange", updateFullscreenButton);
+  player.addEventListener("pointerdown", (event) => {
+    lastPointerType = event.pointerType;
+    if (event.pointerType !== "mouse" && isFullscreen()) {
+      if (
+        event.target === media &&
+        player.classList.contains("is-controls-visible")
+      ) {
+        hideControls();
+      } else {
+        showControls(true);
+      }
+    }
+  });
+
+  player.addEventListener("pointerenter", (event) => {
+    lastPointerType = event.pointerType;
+    if (event.pointerType === "mouse") showControls(isFullscreen());
+  });
+  player.addEventListener("pointermove", (event) => {
+    lastPointerType = event.pointerType;
+    if (event.pointerType === "mouse") showControls(true);
+  });
+  player.addEventListener("pointerleave", (event) => {
+    lastPointerType = event.pointerType;
+    if (event.pointerType === "mouse") {
+      hideControls();
+    }
+  });
+  player.addEventListener("keydown", () => {
+    showControls(isFullscreen());
+  });
 
   playButton.addEventListener("click", () => {
     if (media.paused) {
