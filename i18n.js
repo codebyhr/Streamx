@@ -3,10 +3,10 @@
     en: {
       Taal: "Language",
       "Taal wijzigen": "Change language",
-      "Streamx - films en series streamen": "Streamx - stream films and series",
-      "Ontdek films en series op Streamx. Bekijk het aanbod en log in om online te streamen en verder te kijken.":
-        "Discover films and series on Streamx. Browse the catalogue and sign in to stream online and continue watching.",
-      "Streamx home": "Streamx home",
+      "siviu - films en series streamen": "siviu - stream films and series",
+      "Ontdek films en series op siviu. Bekijk het aanbod en log in om online te streamen en verder te kijken.":
+        "Discover films and series on siviu. Browse the catalogue and sign in to stream online and continue watching.",
+      "siviu home": "siviu home",
       Hoofdnavigatie: "Main navigation",
       Home: "Home",
       Films: "Films",
@@ -45,7 +45,7 @@
       "Films ontdekken": "Explore films",
       "JOUW KIJKWERELD": "YOUR ENTERTAINMENT WORLD",
       "Kijk eerst rond": "Take a look around",
-      "Ontdek Streamx": "Discover Streamx",
+      "Ontdek siviu": "Discover siviu",
       "Bekijk posters, titels en beschrijvingen zonder account. Log in of maak gratis een account om video's af te spelen.":
         "Browse posters, titles, and descriptions without an account. Sign in or create a free account to watch videos.",
       "Inloggen of account maken": "Sign in or create an account",
@@ -60,20 +60,20 @@
       "Volgende video's": "Next videos",
       "Geen video's gevonden.": "No videos found.",
       "Terug naar series": "Back to series",
-      "Streamx serie": "STREAMX SERIES",
+      "siviu serie": "siviu SERIES",
       Afleveringen: "Episodes",
       "Bewaard voor later": "Saved for later",
       "Je lijst is nog leeg. Voeg video's toe met de knop “Mijn lijst”.":
         "Your list is empty. Add videos with the “My list” button.",
       "Terug naar aanbod": "Back to catalogue",
-      "Streamx presenteert": "STREAMX PRESENTS",
+      "siviu presenteert": "siviu PRESENTS",
       Afspelen: "Play",
       Pauzeren: "Pause",
       "Meer om te ontdekken": "More to discover",
       "Alleen voor beheer": "ADMIN ONLY",
       "Film of aflevering toevoegen": "Add a film or episode",
-      "Plak de directe URL's. Streamx slaat alleen de links en gegevens op.":
-        "Paste the direct URLs. Streamx only stores links and information.",
+      "Plak de directe URL's. siviu slaat alleen de links en gegevens op.":
+        "Paste the direct URLs. siviu only stores links and information.",
       "Wat voeg je toe?": "What are you adding?",
       Film: "Film",
       "Aflevering van een serie": "Series episode",
@@ -117,8 +117,8 @@
       Annuleren: "Cancel",
       Toevoegen: "Add",
       "Installeer de app": "Install the app",
-      "Streamx · Jouw kijkwereld, op jouw moment.":
-        "Streamx · Your entertainment, on your terms.",
+      "siviu · Jouw kijkwereld, op jouw moment.":
+        "siviu · Your entertainment, on your terms.",
       "Films om te ontdekken": "Films to discover",
       "Series om te volgen": "Series to follow",
       "Zoek films op titel...": "Search films by title...",
@@ -153,7 +153,7 @@
       "Deze video kan niet worden geladen.": "This video could not be loaded.",
       "Voortgang video": "Video progress",
       "Fullscreen is niet beschikbaar.": "Full screen is not available.",
-      "Toegevoegd aan Streamx": "Added to Streamx",
+      "Toegevoegd aan siviu": "Added to siviu",
       "Geen beschrijving toegevoegd.": "No description added.",
       "Account · ": "Account · ",
       Beheerder: "Administrator",
@@ -271,11 +271,11 @@
     fr: {
       Taal: "Langue",
       "Taal wijzigen": "Changer de langue",
-      "Streamx - films en series streamen":
-        "Streamx - films et séries en streaming",
-      "Ontdek films en series op Streamx. Bekijk het aanbod en log in om online te streamen en verder te kijken.":
-        "Découvrez les films et séries sur Streamx. Parcourez le catalogue et connectez-vous pour regarder en streaming et reprendre votre lecture.",
-      "Streamx home": "Accueil Streamx",
+      "siviu - films en series streamen":
+        "siviu - films et séries en streaming",
+      "Ontdek films en series op siviu. Bekijk het aanbod en log in om online te streamen en verder te kijken.":
+        "Découvrez les films et séries sur siviu. Parcourez le catalogue et connectez-vous pour regarder en streaming et reprendre votre lecture.",
+      "siviu home": "Accueil siviu",
       Hoofdnavigatie: "Navigation principale",
       Home: "Accueil",
       Films: "Films",
@@ -314,7 +314,7 @@
       "Films ontdekken": "Découvrir les films",
       "JOUW KIJKWERELD": "VOTRE UNIVERS DE DIVERTISSEMENT",
       "Kijk eerst rond": "Jetez un œil",
-      "Ontdek Streamx": "Découvrez Streamx",
+      "Ontdek siviu": "Découvrez siviu",
       "Bekijk posters, titels en beschrijvingen zonder account. Log in of maak gratis een account om video's af te spelen.":
         "Consultez les affiches, titres et descriptions sans compte. Connectez-vous ou créez un compte gratuit pour regarder les vidéos.",
       "Inloggen of account maken": "Se connecter ou créer un compte",
@@ -329,20 +329,20 @@
       "Volgende video's": "Vidéos suivantes",
       "Geen video's gevonden.": "Aucune vidéo trouvée.",
       "Terug naar series": "Retour aux séries",
-      "Streamx serie": "SÉRIE STREAMX",
+      "siviu serie": "SÉRIE siviu",
       Afleveringen: "Épisodes",
       "Bewaard voor later": "À regarder plus tard",
       "Je lijst is nog leeg. Voeg video's toe met de knop “Mijn lijst”.":
         "Votre liste est vide. Ajoutez des vidéos avec le bouton « Ma liste ».",
       "Terug naar aanbod": "Retour au catalogue",
-      "Streamx presenteert": "STREAMX PRÉSENTE",
+      "siviu presenteert": "siviu PRÉSENTE",
       Afspelen: "Lire",
       Pauzeren: "Mettre en pause",
       "Meer om te ontdekken": "À découvrir également",
       "Alleen voor beheer": "ADMINISTRATION",
       "Film of aflevering toevoegen": "Ajouter un film ou un épisode",
-      "Plak de directe URL's. Streamx slaat alleen de links en gegevens op.":
-        "Collez les URL directes. Streamx enregistre uniquement les liens et les informations.",
+      "Plak de directe URL's. siviu slaat alleen de links en gegevens op.":
+        "Collez les URL directes. siviu enregistre uniquement les liens et les informations.",
       "Wat voeg je toe?": "Que souhaitez-vous ajouter ?",
       Film: "Film",
       "Aflevering van een serie": "Épisode d'une série",
@@ -387,8 +387,8 @@
       Annuleren: "Annuler",
       Toevoegen: "Ajouter",
       "Installeer de app": "Installer l'application",
-      "Streamx · Jouw kijkwereld, op jouw moment.":
-        "Streamx · Votre univers, à votre rythme.",
+      "siviu · Jouw kijkwereld, op jouw moment.":
+        "siviu · Votre univers, à votre rythme.",
       "Films om te ontdekken": "Films à découvrir",
       "Series om te volgen": "Séries à suivre",
       "Zoek films op titel...": "Rechercher un film par titre...",
@@ -428,7 +428,7 @@
         "Impossible de charger cette vidéo.",
       "Voortgang video": "Progression de la vidéo",
       "Fullscreen is niet beschikbaar.": "Le plein écran n'est pas disponible.",
-      "Toegevoegd aan Streamx": "Ajouté à Streamx",
+      "Toegevoegd aan siviu": "Ajouté à siviu",
       "Account · ": "Compte · ",
       Beheerder: "Administrateur",
       Gebruiker: "Utilisateur",
@@ -637,7 +637,7 @@
   let initialTranslationComplete = false;
 
   try {
-    const savedLanguage = localStorage.getItem("streamx.language");
+    const savedLanguage = localStorage.getItem("siviu.language");
     if (supportedLanguages.includes(savedLanguage)) language = savedLanguage;
   } catch (error) {
     console.error("Language preference could not be loaded:", error);
@@ -738,15 +738,15 @@
     if (!supportedLanguages.includes(selectedLanguage)) return;
     language = selectedLanguage;
     try {
-      localStorage.setItem("streamx.language", language);
+      localStorage.setItem("siviu.language", language);
     } catch (error) {
       console.error("Language preference could not be saved:", error);
     }
     applyLanguage();
-    document.dispatchEvent(new Event("streamx:languagechange"));
+    document.dispatchEvent(new Event("siviu:languagechange"));
   });
 
-  window.streamxI18n = {
+  window.siviuI18n = {
     translate,
     get language() {
       return language;
