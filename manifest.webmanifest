@@ -1,8 +1,8 @@
 {
   "id": "./index.html",
-  "name": "Streamx",
-  "short_name": "Streamx",
-  "description": "Discover movies and series on Streamx and stream them online.",
+  "name": "SIVIU",
+  "short_name": "SIVIU",
+  "description": "Discover movies and series on SIVIU and stream them online.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
@@ -29,28 +29,28 @@
       "sizes": "1366x768",
       "type": "image/png",
       "form_factor": "wide",
-      "label": "Streamx Home Screen on Desktop and TV"
+      "label": "SIVIU Home Screen on Desktop and TV"
     },
     {
       "src": "./screenshot-wide1.png",
       "sizes": "1366x768",
       "type": "image/png",
       "form_factor": "wide",
-      "label": "Discover Movies and Series on Streamx"
+      "label": "Discover Movies and Series on SIVIU"
     },
     {
       "src": "./screenshot-wide2.png",
       "sizes": "1366x768",
       "type": "image/png",
       "form_factor": "wide",
-      "label": "Streamx Watchlist and Details"
+      "label": "SIVIU Watchlist and Details"
     },
     {
       "src": "./screenshot-mobile.png",
       "sizes": "1080x2340",
       "type": "image/jpeg",
       "form_factor": "narrow",
-      "label": "Streamx Mobile Home Screen"
+      "label": "SIVIU Mobile Home Screen"
     },
     {
       "src": "./screenshot-mobile1.png",
@@ -64,7 +64,7 @@
       "sizes": "1080x2340",
       "type": "image/jpeg",
       "form_factor": "narrow",
-      "label": "Streamx Mobile Watchlist"
+      "label": "SIVIU Mobile Watchlist"
     }
   ]
 }
