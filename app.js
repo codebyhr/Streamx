@@ -98,7 +98,7 @@ const accountName = document.querySelector("#account-name");
 const installAppButton = document.querySelector("#install-app-button");
 const footerLicense = document.querySelector("#footer-license");
 const translate = (text) => window.streamxI18n?.translate(text) ?? text;
-const videoUploadAllowedEmail = "teamStreamx@outlook.be";
+const videoUploadAllowedEmail = "teamstreamx@outlook.be";
 const allowedAgeRatings = ["AL", "6", "9", "12", "16", "18"];
 const configuredUrl = window.STREAMX_SUPABASE_CONFIG?.url?.trim();
 const configuredKey = window.STREAMX_SUPABASE_CONFIG?.anonKey?.trim();
