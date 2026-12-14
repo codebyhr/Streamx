@@ -689,60 +689,6 @@ function createVideoPlayer(video, sourceUrl) {
     }
   }
 
-  playButton.addEventListener("click", () => {
-    if (media.paused) {
-      media.play().catch(() => {
-        loadingIndicator.hidden = true;
-        status.textContent = translate("Deze video kan niet worden afgespeeld.");
-        status.hidden = false;
-      });
-    } else {
-      media.pause();
-    }
-  });
-  rewindButton.addEventListener("click", () => seekBy(-10));
-  forwardButton.addEventListener("click", () => seekBy(10));
-  fullscreenButton.addEventListener("click", toggleFullscreen);
-  player.addEventListener("fullscreenchange", updateFullscreenButton);
-  player.addEventListener("pointerdown", (event) => {
-    lastPointerType = event.pointerType;
-    if (event.pointerType === "mouse") return;
-
-    // Als je op een knop of op de voortgangsbalk zelf tikt:
-    // reset alleen de timer, zodat de knop normaal werkt
-    if (controls.contains(event.target)) {
-      showControls(true);
-      return;
-    }
-
-    // Als je op de video tikt in fullscreen: wissel tussen tonen en verbergen
-    if (isFullscreen()) {
-      if (player.classList.contains("is-controls-visible")) {
-        hideControls();
-      } else {
-        showControls(true);
-      }
-    }
-  });
-
-
-  player.addEventListener("pointerenter", (event) => {
-    lastPointerType = event.pointerType;
-    if (event.pointerType === "mouse") showControls(isFullscreen());
-  });
-  player.addEventListener("pointermove", (event) => {
-    lastPointerType = event.pointerType;
-    if (event.pointerType === "mouse") showControls(true);
-  });
-  player.addEventListener("pointerleave", (event) => {
-    lastPointerType = event.pointerType;
-    if (event.pointerType === "mouse") {
-      hideControls();
-    }
-  });
-  player.addEventListener("keydown", () => {
-    showControls(isFullscreen());
-  });
 
   playButton.addEventListener("click", () => {
     if (media.paused) {
