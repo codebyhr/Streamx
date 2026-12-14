@@ -706,17 +706,25 @@ function createVideoPlayer(video, sourceUrl) {
   player.addEventListener("fullscreenchange", updateFullscreenButton);
   player.addEventListener("pointerdown", (event) => {
     lastPointerType = event.pointerType;
-    if (event.pointerType !== "mouse" && isFullscreen()) {
-      if (
-        event.target === media &&
-        player.classList.contains("is-controls-visible")
-      ) {
+    if (event.pointerType === "mouse") return;
+
+    // Als je op een knop of op de voortgangsbalk zelf tikt:
+    // reset alleen de timer, zodat de knop normaal werkt
+    if (controls.contains(event.target)) {
+      showControls(true);
+      return;
+    }
+
+    // Als je op de video tikt in fullscreen: wissel tussen tonen en verbergen
+    if (isFullscreen()) {
+      if (player.classList.contains("is-controls-visible")) {
         hideControls();
       } else {
         showControls(true);
       }
     }
   });
+
 
   player.addEventListener("pointerenter", (event) => {
     lastPointerType = event.pointerType;
