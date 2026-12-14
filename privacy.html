@@ -44,44 +44,6 @@
       -webkit-backdrop-filter: blur(10px);
     }
 
-    /* Uitklapbare taalblokken (details & summary) */
-    details.lang-card {
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 12px;
-      padding: 18px 24px;
-      margin-top: 25px;
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-    }
-    details.lang-card summary {
-      font-size: 1.15rem;
-      font-weight: 700;
-      color: #ffffff;
-      cursor: pointer;
-      list-style: none;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    details.lang-card summary::-webkit-details-marker {
-      display: none;
-    }
-    details.lang-card summary::after {
-      content: "▼";
-      font-size: 0.85rem;
-      color: #ff4d8d;
-      transition: transform 0.2s ease;
-    }
-    details.lang-card[open] summary::after {
-      transform: rotate(180deg);
-    }
-    details.lang-card[open] summary {
-      margin-bottom: 20px;
-      padding-bottom: 15px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-    }
-
     ul {
       padding-left: 20px;
       margin: 0;
@@ -122,7 +84,6 @@
 
   <h1>Privacy Policy for Streamx</h1>
 
-  <!-- ENGELS (Standaard open) -->
   <div class="card">
     <ul>
       <li><strong>Last updated:</strong> December 12, 2026</li>
@@ -177,57 +138,5 @@
     </ul>
   </div>
 
-  <!-- NEDERLANDS (Uitklapbaar) -->
-  <details class="lang-card">
-    <summary>🇳🇱 Nederlands — Privacybeleid voor Streamx</summary>
-    
-    <div class="card">
-      <ul>
-        <li><strong>Laatst bijgewerkt:</strong> 12 december 2026</li>
-        <li><strong>Onze belofte:</strong> Bij Streamx respecteren we je privacy en zetten we ons in om je persoonsgegevens te beschermen. In dit privacybeleid leggen we uit hoe we je gegevens verzamelen, gebruiken en beveiligen wanneer je ons platform gebruikt.</li>
-      </ul>
-    </div>
-
-    <div class="card">
-      <h2>1. Gegevens die we verzamelen</h2>
-      <ul>
-        <li><strong>Accountgegevens:</strong> Wanneer je een account aanmaakt, verzamelen we je e-mailadres en een versleutelde versie van je wachtwoord. We hebben nooit toegang tot je wachtwoord in leesbare tekst.</li>
-        <li><strong>Kijklijst & Voorkeuren:</strong> We bewaren de films, series en voorkeuren die je aan je persoonlijke kijklijst toevoegt, zodat deze beschikbaar blijven tijdens volgende sessies.</li>
-        <li><strong>Anonieme gebruiksstatistieken:</strong> We verzamelen eenvoudige, niet-identificeerbare gebruiksgegevens (zoals paginaweergaven, apparaattype en land) om de prestaties van de website te verbeteren.</li>
-      </ul>
-    </div>
-
-    <div class="card">
-      <h2>2. Hoe we je gegevens opslaan en verwerken</h2>
-      <ul>
-        <li><strong>Supabase (Authenticatie & Database):</strong> Je inloggegevens en kijklijst worden veilig opgeslagen en versleuteld via Supabase. Wachtwoordhashing en authenticatie volgen de geldende beveiligingsstandaarden.</li>
-        <li><strong>Umami Analytics (Privacyvriendelijke statistieken):</strong> We gebruiken Umami voor websitestatistieken. Umami gebruikt geen cookies, volgt je niet over andere websites en verzamelt geen persoonlijk identificeerbare informatie (PII). Alle statistieken zijn volledig geanonimiseerd.</li>
-      </ul>
-    </div>
-
-    <div class="card">
-      <h2>3. Cookies & Lokale opslag</h2>
-      <ul>
-        <li><strong>Geen trackingcookies:</strong> Streamx gebruikt <strong>geen</strong> tracking-, advertentie- of marketingcookies van derden.</li>
-        <li><strong>Alleen strikt noodzakelijke opslag:</strong> We gebruiken uitsluitend noodzakelijke lokale browseropslag / sessietokens om je ingelogd te houden. Omdat er geen trackingcookies worden gebruikt, is een cookiemelding onder de AVG (GDPR) niet vereist.</li>
-      </ul>
-    </div>
-
-    <div class="card">
-      <h2>4. Gegevens delen & Derde partijen</h2>
-      <ul>
-        <li><strong>Geen verkoop van gegevens:</strong> Wij verkopen, verhandelen of verhuren je persoonsgegevens <strong>nooit</strong> aan derden.</li>
-        <li><strong>Basisinfrastructuur:</strong> Je gegevens worden uitsluitend verwerkt door onze kernproviders (<strong>Supabase</strong> en <strong>GitHub Pages</strong>) om de dienst draaiende te houden.</li>
-      </ul>
-    </div>
-
-    <div class="card">
-      <h2>5. Jouw rechten (AVG / GDPR)</h2>
-      <ul>
-        <li><strong>Controle over je gegevens (EER):</strong> Als je je in de Europese Economische Ruimte (EER) bevindt, heb je op elk moment het recht om je account en alle bijbehorende kijklijstgegevens <strong>in te zien</strong>, <strong>bij te werken</strong> of <strong>definitief te verwijderen</strong>.</li>
-      </ul>
-    </div>
-
-    <div class="card">
-      <h2>6. Contact</h2>
-      <ul>
+</body>
+</html>
