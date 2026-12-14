@@ -1,5 +1,5 @@
 /* =========================================
-   STREAMX - SMART TV MODE
+   SIVIU - SMART TV MODE
 ========================================= */
 
 (() => {
@@ -12,11 +12,11 @@
       ua,
     );
 
-  const forceTV = sessionStorage.getItem("streamx-tv-test") === "true";
+  const forceTV = sessionStorage.getItem("SIVIU-tv-test") === "true";
   const isTVActive = isTV || forceTV;
 
   if (!isTVActive) {
-    console.log("StreamX: gewone apparaatmodus");
+    console.log("SIVIU: gewone apparaatmodus");
     return;
   }
 
@@ -24,8 +24,8 @@
 
   console.log(
     forceTV
-      ? "📺 StreamX: TV-TESTMODUS actief!"
-      : "📺 StreamX: TV-modus actief!",
+      ? "📺 SIVIU: TV-TESTMODUS actief!"
+      : "📺 SIVIU: TV-modus actief!",
   );
 
   const SELECTOR = [
@@ -118,7 +118,7 @@
         inline: "nearest",
       });
 
-      console.log("StreamX TV-focus:", best);
+      console.log("SIVIU TV-focus:", best);
     }
   }
 
@@ -250,5 +250,5 @@
     subtree: true,
   });
 
-  console.log("📺 StreamX: TV Remote Support geladen!");
+  console.log("📺 SIVIU: TV Remote Support geladen!");
 })();
