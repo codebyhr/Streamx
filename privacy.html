@@ -24,21 +24,79 @@
     h1, h2 { color: #ffffff; }
     h1 { 
       border-bottom: 1px solid rgba(255, 255, 255, 0.15); 
-      padding-bottom: 15px; 
+      padding-bottom: 15px;
+      margin-bottom: 25px;
     }
-    h2 { margin-top: 30px; font-size: 1.25rem; }
+    h2 { 
+      margin-top: 0; 
+      margin-bottom: 15px;
+      font-size: 1.2rem; 
+    }
+    
+    /* Subtiele transparante blokken (cards) */
+    .card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 22px 26px;
+      margin-bottom: 20px;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    /* Uitklapbare taalblokken (details & summary) */
+    details.lang-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 18px 24px;
+      margin-top: 25px;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    details.lang-card summary {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #ffffff;
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    details.lang-card summary::-webkit-details-marker {
+      display: none;
+    }
+    details.lang-card summary::after {
+      content: "▼";
+      font-size: 0.85rem;
+      color: #ff4d8d;
+      transition: transform 0.2s ease;
+    }
+    details.lang-card[open] summary::after {
+      transform: rotate(180deg);
+    }
+    details.lang-card[open] summary {
+      margin-bottom: 20px;
+      padding-bottom: 15px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
     ul {
       padding-left: 20px;
-      margin-bottom: 20px;
+      margin: 0;
     }
     li {
       margin-bottom: 10px;
     }
+    li:last-child {
+      margin-bottom: 0;
+    }
     li::marker {
-      color: #ff4d8d; /* Geeft de bolletjes een subtiele roze kleur */
+      color: #ff4d8d;
     }
     strong {
-      color: #ffffff; /* Laat dikgedrukte tekst net iets helderder oplichten */
+      color: #ffffff;
     }
     a { color: #ff4d8d; text-decoration: none; }
     a:hover { text-decoration: underline; }
@@ -48,7 +106,7 @@
       padding: 8px 16px;
       background: rgba(255, 255, 255, 0.08);
       border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 6px;
+      border-radius: 8px;
       color: #fff;
       transition: background 0.2s ease;
     }
@@ -63,45 +121,113 @@
   <a href="index.html" class="back-btn">← Back to Streamx</a>
 
   <h1>Privacy Policy for Streamx</h1>
-  <ul>
-    <li><strong>Last updated:</strong> December 12, 2026</li>
-    <li><strong>Our Commitment:</strong> At Streamx, we respect your privacy and are committed to protecting your personal data. This Privacy Policy explains how we collect, use, and safeguard your information when you use our platform.</li>
-  </ul>
 
-  <h2>1. Information We Collect</h2>
-  <ul>
-    <li><strong>Account Information:</strong> When you create an account, we collect your email address and an encrypted version of your password. We never have access to your plain-text password.</li>
-    <li><strong>Watchlist & Preferences:</strong> We store the movies, series, and preferences you add to your personal watchlist so they remain accessible across your sessions.</li>
-    <li><strong>Anonymous Usage Analytics:</strong> We collect basic, non-identifiable usage metrics (such as page views, device type, and country) to improve website performance.</li>
-  </ul>
+  <!-- ENGELS (Standaard open) -->
+  <div class="card">
+    <ul>
+      <li><strong>Last updated:</strong> December 12, 2026</li>
+      <li><strong>Our Commitment:</strong> At Streamx, we respect your privacy and are committed to protecting your personal data. This Privacy Policy explains how we collect, use, and safeguard your information when you use our platform.</li>
+    </ul>
+  </div>
 
-  <h2>2. How We Store and Process Your Data</h2>
-  <ul>
-    <li><strong>Supabase (Authentication & Database):</strong> Your account credentials and watchlist data are securely stored and encrypted using Supabase. Password hashing and authentication follow industry-standard security protocols.</li>
-    <li><strong>Umami Analytics (Privacy-First Statistics):</strong> We use Umami for website analytics. Umami does not use cookies, does not track you across websites, and does not collect any personally identifiable information (PII). All analytics data is fully anonymized.</li>
-  </ul>
+  <div class="card">
+    <h2>1. Information We Collect</h2>
+    <ul>
+      <li><strong>Account Information:</strong> When you create an account, we collect your email address and an encrypted version of your password. We never have access to your plain-text password.</li>
+      <li><strong>Watchlist & Preferences:</strong> We store the movies, series, and preferences you add to your personal watchlist so they remain accessible across your sessions.</li>
+      <li><strong>Anonymous Usage Analytics:</strong> We collect basic, non-identifiable usage metrics (such as page views, device type, and country) to improve website performance.</li>
+    </ul>
+  </div>
 
-  <h2>3. Cookies & Local Storage</h2>
-  <ul>
-    <li><strong>No Tracking Cookies:</strong> Streamx does <strong>not</strong> use tracking, advertising, or third-party marketing cookies.</li>
-    <li><strong>Essential Storage Only:</strong> We only use strictly necessary local browser storage / session tokens required to keep you logged into your account. Because no tracking cookies are used, a cookie consent banner is not required under GDPR.</li>
-  </ul>
+  <div class="card">
+    <h2>2. How We Store and Process Your Data</h2>
+    <ul>
+      <li><strong>Supabase (Authentication & Database):</strong> Your account credentials and watchlist data are securely stored and encrypted using Supabase. Password hashing and authentication follow industry-standard security protocols.</li>
+      <li><strong>Umami Analytics (Privacy-First Statistics):</strong> We use Umami for website analytics. Umami does not use cookies, does not track you across websites, and does not collect any personally identifiable information (PII). All analytics data is fully anonymized.</li>
+    </ul>
+  </div>
 
-  <h2>4. Data Sharing & Third Parties</h2>
-  <ul>
-    <li><strong>Zero Data Selling:</strong> We do <strong>not</strong> sell, trade, or rent your personal information to third parties.</li>
-    <li><strong>Core Infrastructure:</strong> Your data is only processed by our core infrastructure providers (<strong>Supabase</strong> and <strong>GitHub Pages</strong>) solely to keep the service running.</li>
-  </ul>
+  <div class="card">
+    <h2>3. Cookies & Local Storage</h2>
+    <ul>
+      <li><strong>No Tracking Cookies:</strong> Streamx does <strong>not</strong> use tracking, advertising, or third-party marketing cookies.</li>
+      <li><strong>Essential Storage Only:</strong> We only use strictly necessary local browser storage / session tokens required to keep you logged into your account. Because no tracking cookies are used, a cookie consent banner is not required under GDPR.</li>
+    </ul>
+  </div>
 
-  <h2>5. Your Rights (GDPR)</h2>
-  <ul>
-    <li><strong>User Control (EEA):</strong> If you are located in the European Economic Area (EEA), you have the right to <strong>access</strong>, <strong>update</strong>, or <strong>permanently delete</strong> your account and all associated watchlist data at any time.</li>
-  </ul>
+  <div class="card">
+    <h2>4. Data Sharing & Third Parties</h2>
+    <ul>
+      <li><strong>Zero Data Selling:</strong> We do <strong>not</strong> sell, trade, or rent your personal information to third parties.</li>
+      <li><strong>Core Infrastructure:</strong> Your data is only processed by our core infrastructure providers (<strong>Supabase</strong> and <strong>GitHub Pages</strong>) solely to keep the service running.</li>
+    </ul>
+  </div>
 
-  <h2>6. Contact</h2>
-  <ul>
-    <li><strong>Support & Data Requests:</strong> If you have any questions about this Privacy Policy or wish to request the deletion of your data, please contact us at: <strong><a href="mailto:teamStreamx@outlook.be" target="_blank">teamStreamx@outlook.be</a></strong></li>
-  </ul>
+  <div class="card">
+    <h2>5. Your Rights (GDPR)</h2>
+    <ul>
+      <li><strong>User Control (EEA):</strong> If you are located in the European Economic Area (EEA), you have the right to <strong>access</strong>, <strong>update</strong>, or <strong>permanently delete</strong> your account and all associated watchlist data at any time.</li>
+    </ul>
+  </div>
 
-</body>
-</html>
+  <div class="card">
+    <h2>6. Contact</h2>
+    <ul>
+      <li><strong>Support & Data Requests:</strong> If you have any questions about this Privacy Policy or wish to request the deletion of your data, please contact us at: <strong><a href="mailto:teamStreamx@outlook.be" target="_blank">teamStreamx@outlook.be</a></strong></li>
+    </ul>
+  </div>
+
+  <!-- NEDERLANDS (Uitklapbaar) -->
+  <details class="lang-card">
+    <summary>🇳🇱 Nederlands — Privacybeleid voor Streamx</summary>
+    
+    <div class="card">
+      <ul>
+        <li><strong>Laatst bijgewerkt:</strong> 12 december 2026</li>
+        <li><strong>Onze belofte:</strong> Bij Streamx respecteren we je privacy en zetten we ons in om je persoonsgegevens te beschermen. In dit privacybeleid leggen we uit hoe we je gegevens verzamelen, gebruiken en beveiligen wanneer je ons platform gebruikt.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>1. Gegevens die we verzamelen</h2>
+      <ul>
+        <li><strong>Accountgegevens:</strong> Wanneer je een account aanmaakt, verzamelen we je e-mailadres en een versleutelde versie van je wachtwoord. We hebben nooit toegang tot je wachtwoord in leesbare tekst.</li>
+        <li><strong>Kijklijst & Voorkeuren:</strong> We bewaren de films, series en voorkeuren die je aan je persoonlijke kijklijst toevoegt, zodat deze beschikbaar blijven tijdens volgende sessies.</li>
+        <li><strong>Anonieme gebruiksstatistieken:</strong> We verzamelen eenvoudige, niet-identificeerbare gebruiksgegevens (zoals paginaweergaven, apparaattype en land) om de prestaties van de website te verbeteren.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>2. Hoe we je gegevens opslaan en verwerken</h2>
+      <ul>
+        <li><strong>Supabase (Authenticatie & Database):</strong> Je inloggegevens en kijklijst worden veilig opgeslagen en versleuteld via Supabase. Wachtwoordhashing en authenticatie volgen de geldende beveiligingsstandaarden.</li>
+        <li><strong>Umami Analytics (Privacyvriendelijke statistieken):</strong> We gebruiken Umami voor websitestatistieken. Umami gebruikt geen cookies, volgt je niet over andere websites en verzamelt geen persoonlijk identificeerbare informatie (PII). Alle statistieken zijn volledig geanonimiseerd.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>3. Cookies & Lokale opslag</h2>
+      <ul>
+        <li><strong>Geen trackingcookies:</strong> Streamx gebruikt <strong>geen</strong> tracking-, advertentie- of marketingcookies van derden.</li>
+        <li><strong>Alleen strikt noodzakelijke opslag:</strong> We gebruiken uitsluitend noodzakelijke lokale browseropslag / sessietokens om je ingelogd te houden. Omdat er geen trackingcookies worden gebruikt, is een cookiemelding onder de AVG (GDPR) niet vereist.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>4. Gegevens delen & Derde partijen</h2>
+      <ul>
+        <li><strong>Geen verkoop van gegevens:</strong> Wij verkopen, verhandelen of verhuren je persoonsgegevens <strong>nooit</strong> aan derden.</li>
+        <li><strong>Basisinfrastructuur:</strong> Je gegevens worden uitsluitend verwerkt door onze kernproviders (<strong>Supabase</strong> en <strong>GitHub Pages</strong>) om de dienst draaiende te houden.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>5. Jouw rechten (AVG / GDPR)</h2>
+      <ul>
+        <li><strong>Controle over je gegevens (EER):</strong> Als je je in de Europese Economische Ruimte (EER) bevindt, heb je op elk moment het recht om je account en alle bijbehorende kijklijstgegevens <strong>in te zien</strong>, <strong>bij te werken</strong> of <strong>definitief te verwijderen</strong>.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2>6. Contact</h2>
+      <ul>
