@@ -97,11 +97,11 @@ const accountPassword = document.querySelector("#account-password");
 const accountName = document.querySelector("#account-name");
 const installAppButton = document.querySelector("#install-app-button");
 const footerLicense = document.querySelector("#footer-license");
-const translate = (text) => window.streamxI18n?.translate(text) ?? text;
-const videoUploadAllowedEmail = "teamstreamx@outlook.be";
+const translate = (text) => window.siviuI18n?.translate(text) ?? text;
+const videoUploadAllowedEmail = "teamsiviu@outlook.be";
 const allowedAgeRatings = ["AL", "6", "9", "12", "16", "18"];
-const configuredUrl = window.STREAMX_SUPABASE_CONFIG?.url?.trim();
-const configuredKey = window.STREAMX_SUPABASE_CONFIG?.anonKey?.trim();
+const configuredUrl = window.siviu_SUPABASE_CONFIG?.url?.trim();
+const configuredKey = window.siviu_SUPABASE_CONFIG?.anonKey?.trim();
 const supabaseClient =
   configuredUrl && configuredKey && window.supabase?.createClient
     ? window.supabase.createClient(configuredUrl, configuredKey)
@@ -126,7 +126,7 @@ try {
   const legacyTokenKeys = [];
   for (let index = 0; index < localStorage.length; index += 1) {
     const key = localStorage.key(index);
-    if (key?.startsWith("streamx.github-token.")) {
+    if (key?.startsWith("siviu.github-token.")) {
       legacyTokenKeys.push(key);
     }
   }
@@ -159,7 +159,7 @@ function formatAgeRating(ageRating) {
 
 function getPlaybackProgressKey(videoId) {
   if (!currentUser?.id || !videoId) return null;
-  return `streamx-playback-v1:${currentUser.id}:${videoId}`;
+  return `siviu-playback-v1:${currentUser.id}:${videoId}`;
 }
 
 function readPlaybackProgress(videoId) {
@@ -1558,7 +1558,7 @@ function updateHomeHero() {
   const newestFilm = films.at(-1)?.video;
 
   if (currentUser && newestFilm) {
-    if (kicker) kicker.textContent = translate("Nieuw op StreamX");
+    if (kicker) kicker.textContent = translate("Nieuw op siviu");
     if (heading) heading.textContent = newestFilm.title;
     if (description) {
       description.textContent =
@@ -1635,7 +1635,7 @@ function renderVideoDetail(item) {
   videoDetailAuthor.textContent =
     item.media_type === "episode"
       ? `${item.series_title} · ${translate("Seizoen")} ${item.season_number}, ${translate("Aflevering").toLowerCase()} ${item.episode_number}`
-      : translate("Toegevoegd aan Streamx");
+      : translate("Toegevoegd aan siviu");
   videoDetailBack.href =
     item.media_type === "episode" && item.series_id
       ? `#series/${encodeURIComponent(item.series_id)}`
@@ -2495,7 +2495,7 @@ if (supabaseClient) {
   });
 }
 
-document.addEventListener("streamx:languagechange", () => {
+document.addEventListener("siviu:languagechange", () => {
   updateUploadTypeFields();
   heroActionButton.textContent = translate(
     currentUser ? "Naar mijn aanbod" : "Films ontdekken",
