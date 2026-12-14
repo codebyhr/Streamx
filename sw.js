@@ -1,13 +1,13 @@
-const CACHE_NAME = "siviu-shell-v43";
+const CACHE_NAME = "siviu-shell-v44";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
-  "./icon-512.png?v=3",
-  "./supabase-config.js",
-  "./siviu.css?v=3.2",
-  "./i18n.js?v=3",
-  "./app.js?v=3.11",
+  "./icon-512.png?v=4",
+  "./supabase-config.js?v=1.1",
+  "./siviu.css?v=3.3",
+  "./i18n.js?v=4",
+  "./app.js?v=3.12",
 ];
 
 self.addEventListener("install", (event) => {
