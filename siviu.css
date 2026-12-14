@@ -16,8 +16,8 @@
   --surface: #190e20;
   --surface-raised: #24132e;
   --muted: #aaa9b5;
-  --accent: #e600a9;
-  --accent-bright: #ff42c4;
+  --accent: #F4066B;
+  --accent-bright: #ff3388;
   --line: #ffffff16;
 }
 
@@ -628,7 +628,7 @@ main {
 
 .carousel-arrow:hover {
   border-color: #ff65d1b3;
-  background: #e600a9;
+   background: var(--accent);
   transform: translateY(-50%) scale(1.06);
 }
 
@@ -1284,7 +1284,7 @@ main {
   place-items: center;
   border: 1px solid #ffffff30;
   border-radius: 50%;
-  background: #e600a9;
+ background: var(--accent);
 }
 
 .video-detail-hero {
@@ -1673,7 +1673,7 @@ main {
 
 .site-footer .install-app-button {
   border-color: #ff65d170;
-  background: linear-gradient(135deg, #e600a9, #9b42d1);
+  background: linear-gradient(135deg, #F4066B, #9b42d1);
   color: #fff;
 }
 
