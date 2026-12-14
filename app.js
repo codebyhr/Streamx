@@ -633,13 +633,14 @@ function createVideoPlayer(video, sourceUrl) {
     clearControlsHideTimer();
     player.classList.remove("is-controls-hidden");
     player.classList.add("is-controls-visible");
-    if (autoHide && isFullscreen() && lastPointerType === "mouse") {
+    if (autoHide && isFullscreen()) {
       controlsHideTimer = window.setTimeout(() => {
         player.classList.remove("is-controls-visible");
         player.classList.add("is-controls-hidden");
       }, 2400);
     }
   }
+
 
   function hideControls() {
     clearControlsHideTimer();
@@ -654,9 +655,10 @@ function createVideoPlayer(video, sourceUrl) {
     );
     fullscreenButton.setAttribute("aria-label", label);
     fullscreenButton.title = label;
-    if (fullscreen) {
-      showControls(lastPointerType === "mouse");
+       if (fullscreen) {
+      showControls(true);
     } else {
+
       clearControlsHideTimer();
       player.classList.remove("is-controls-visible", "is-controls-hidden");
     }
@@ -698,7 +700,9 @@ function createVideoPlayer(video, sourceUrl) {
   player.addEventListener("fullscreenchange", updateFullscreenButton);
   player.addEventListener("pointerdown", (event) => {
     lastPointerType = event.pointerType;
+    if (event.pointerType !== "mouse") showControls(true);
   });
+
   player.addEventListener("pointerenter", (event) => {
     lastPointerType = event.pointerType;
     if (event.pointerType === "mouse") showControls();
