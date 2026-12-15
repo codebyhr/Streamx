@@ -2362,7 +2362,7 @@ async function authenticate(action) {
     return;
   }
 
-  setAccountStatus("Even geduld...");
+   setAccountStatus("Even geduld...");
   let result;
   try {
     result =
@@ -2374,12 +2374,12 @@ async function authenticate(action) {
         : await supabaseClient.auth.signUp({
             email,
             password,
-          options: {
-  data: {
-    display_name: email.split("@")[0].slice(0, 40).trim(),
-  },
-},
-
+            options: {
+              data: {
+                display_name: email.split("@")[0].slice(0, 40).trim(),
+              },
+            },
+          });
   } catch (error) {
     setAccountStatus(`Inloggen mislukt: ${error.message}`, true);
     return;
