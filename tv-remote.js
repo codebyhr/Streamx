@@ -22,11 +22,71 @@
 
   document.body.classList.add("tv-mode");
 
+  // 1. TV-FULLSCREEN CSS (inclusief verbergen van de balk)
+  const tvStyle = document.createElement("style");
+  tvStyle.textContent = `
+    body.tv-mode .video-player.tv-is-fullscreen {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      max-width: none !important;
+      max-height: none !important;
+      border-radius: 0 !important;
+      border: 0 !important;
+      z-index: 99990 !important;
+      background: #000 !important;
+    }
+    body.tv-mode .video-player.tv-is-fullscreen .video-frame {
+      width: 100% !important;
+      height: 100% !important;
+      object-fit: contain !important;
+    }
+    body.tv-mode .video-player .video-controls {
+      opacity: 1 !important;
+      pointer-events: auto !important;
+      transform: translateY(0) !important;
+      transition: opacity 0.25s ease, transform 0.25s ease !important;
+    }
+    body.tv-mode .video-player.tv-is-fullscreen.tv-controls-hidden .video-controls {
+      opacity: 0 !important;
+      pointer-events: none !important;
+      transform: translateY(16px) !important;
+    }
+  `;
+  document.head.appendChild(tvStyle);
+
   console.log(
     forceTV
       ? "📺 SIVIU: TV-TESTMODUS actief!"
       : "📺 SIVIU: TV-modus actief!",
   );
+
+  // Timer voor automatisch verbergen in TV-fullscreen
+  let tvControlsTimer = 0;
+
+  function resetTVControlsTimer(player) {
+    window.clearTimeout(tvControlsTimer);
+    if (!player) return;
+
+    player.classList.remove("tv-controls-hidden");
+
+    if (!player.classList.contains("tv-is-fullscreen")) return;
+
+    const video = player.querySelector("video");
+    if (video && video.paused) return;
+
+    tvControlsTimer = window.setTimeout(() => {
+      const currentVideo = player.querySelector("video");
+      if (
+        player.classList.contains("tv-is-fullscreen") &&
+        currentVideo &&
+        !currentVideo.paused
+      ) {
+        player.classList.add("tv-controls-hidden");
+      }
+    }, 3000);
+  }
 
   const SELECTOR = [
     "button:not(:disabled)",
@@ -50,7 +110,10 @@
   }
 
   function getElements() {
-    return [...document.querySelectorAll(SELECTOR)].filter((el) => {
+    const fsPlayer = document.querySelector(".video-player.tv-is-fullscreen");
+    const root = fsPlayer || document;
+
+    return [...root.querySelectorAll(SELECTOR)].filter((el) => {
       return (
         el.getClientRects().length > 0 &&
         !el.disabled &&
@@ -60,7 +123,6 @@
       );
     });
   }
-
   function moveFocus(direction) {
     const elements = getElements();
     const current = document.activeElement;
@@ -74,6 +136,26 @@
         block: "nearest",
       });
       return;
+    }
+
+    // Blijf bij links/rechts binnen dezelfde .video-controls balk
+    if (
+      (direction === "left" || direction === "right") &&
+      current.closest(".video-controls")
+    ) {
+      const controlsButtons = [
+        ...current
+          .closest(".video-controls")
+          .querySelectorAll("button:not(:disabled)"),
+      ];
+      const idx = controlsButtons.indexOf(current);
+      if (idx !== -1) {
+        const nextIdx = direction === "right" ? idx + 1 : idx - 1;
+        if (controlsButtons[nextIdx]) {
+          controlsButtons[nextIdx].focus();
+          return;
+        }
+      }
     }
 
     const a = current.getBoundingClientRect();
@@ -122,9 +204,82 @@
     }
   }
 
+  // Klik op fullscreen-knop afvangen
+  document.addEventListener(
+    "click",
+    (event) => {
+      const fsBtn = event.target.closest(".video-fullscreen-button");
+      if (!fsBtn) return;
+
+      const player = fsBtn.closest(".video-player");
+      if (!player) return;
+
+      event.preventDefault();
+      event.stopImmediatePropagation();
+
+      const isFs = player.classList.toggle("tv-is-fullscreen");
+      fsBtn.setAttribute(
+        "aria-label",
+        isFs ? "Volledig scherm verlaten" : "Volledig scherm",
+      );
+      fsBtn.focus();
+
+      if (isFs) {
+        resetTVControlsTimer(player);
+      } else {
+        window.clearTimeout(tvControlsTimer);
+        player.classList.remove("tv-controls-hidden");
+      }
+    },
+    true,
+  );
+
+  // Timer bijwerken bij afspelen/pauzeren in fullscreen
+  document.addEventListener(
+    "play",
+    (event) => {
+      const player = event.target.closest?.(".video-player.tv-is-fullscreen");
+      if (player) resetTVControlsTimer(player);
+    },
+    true,
+  );
+
+  document.addEventListener(
+    "pause",
+    (event) => {
+      const player = event.target.closest?.(".video-player.tv-is-fullscreen");
+      if (player) {
+        window.clearTimeout(tvControlsTimer);
+        player.classList.remove("tv-controls-hidden");
+      }
+    },
+    true,
+  );
+
   document.addEventListener(
     "keydown",
     (event) => {
+      const fsPlayer = document.querySelector(".video-player.tv-is-fullscreen");
+
+      // Als de balk verborgen was in TV-fullscreen, maak hem eerst weer zichtbaar
+      if (fsPlayer && fsPlayer.classList.contains("tv-controls-hidden")) {
+        const isBackKey =
+          event.key === "Escape" ||
+          event.key === "BrowserBack" ||
+          event.key === "GoBack" ||
+          event.key === "Backspace";
+
+        if (!isBackKey) {
+          event.preventDefault();
+          resetTVControlsTimer(fsPlayer);
+          return;
+        }
+      }
+
+      if (fsPlayer) {
+        resetTVControlsTimer(fsPlayer);
+      }
+
       const directions = {
         ArrowUp: "up",
         ArrowDown: "down",
@@ -185,13 +340,10 @@
 
         // TAALKEUZE
         if (target.matches("#language-select")) {
-          // Links en rechts: naar een ander onderdeel
           if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
             event.preventDefault();
             moveFocus(directions[event.key]);
           }
-
-          // Omhoog en omlaag blijven talen kiezen
           return;
         }
 
@@ -233,6 +385,15 @@
         }
 
         event.preventDefault();
+
+        if (fsPlayer) {
+          window.clearTimeout(tvControlsTimer);
+          fsPlayer.classList.remove("tv-is-fullscreen", "tv-controls-hidden");
+          const fsBtn = fsPlayer.querySelector(".video-fullscreen-button");
+          if (fsBtn) fsBtn.focus();
+          return;
+        }
+
         history.back();
       }
     },
