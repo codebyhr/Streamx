@@ -94,7 +94,7 @@ const recoveryForm = document.querySelector("#password-recovery-form");
 const accountPanel = document.querySelector(".account-panel");
 const accountEmail = document.querySelector("#account-email");
 const accountPassword = document.querySelector("#account-password");
-const accountName = document.querySelector("#account-name");
+
 const installAppButton = document.querySelector("#install-app-button");
 const footerLicense = document.querySelector("#footer-license");
 const translate = (text) => window.siviuI18n?.translate(text) ?? text;
@@ -2374,16 +2374,12 @@ async function authenticate(action) {
         : await supabaseClient.auth.signUp({
             email,
             password,
-            options: {
-              data: {
-                display_name: (
-                  accountName.value.trim() || email.split("@")[0]
-                )
-                  .slice(0, 40)
-                  .trim(),
-              },
-            },
-          });
+          options: {
+  data: {
+    display_name: email.split("@")[0].slice(0, 40).trim(),
+  },
+},
+
   } catch (error) {
     setAccountStatus(`Inloggen mislukt: ${error.message}`, true);
     return;
